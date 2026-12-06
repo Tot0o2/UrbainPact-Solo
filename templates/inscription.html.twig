@@ -2,19 +2,8 @@
 
 {% block titre %}Inscription · {{ nomApp }}{% endblock %}
 
-{# Champ obligatoire avec ses attributs HTML5 (contraintes, placeholder, title), son message d'erreur serveur et son texte d'aide #}
-{% macro champ(nom, libelle, type, valeur, erreurs, attributs, aide) %}
-    <div class="mb-3">
-        <label for="{{ nom }}" class="form-label">{{ libelle }}</label>
-        <input type="{{ type }}" class="form-control{{ erreurs[nom] is defined ? ' is-invalid' }}" id="{{ nom }}" name="{{ nom }}"
-               value="{{ valeur }}" required aria-describedby="{{ nom }}-aide"{% for attribut, v in attributs %} {{ attribut }}="{{ v }}"{% endfor %}>
-        {% if erreurs[nom] is defined %}<div class="invalid-feedback">{{ erreurs[nom] }}</div>{% endif %}
-        <div id="{{ nom }}-aide" class="form-text">{{ aide }}</div>
-    </div>
-{% endmacro %}
-
 {% block contenu %}
-    {% import _self as f %}
+    {% import 'macros.html.twig' as f %}
     {# même motif que FORMAT_NOM dans ControllerUtilisateur #}
     {% set motifNom = "[A-Za-zÀ-ÖØ-öø-ÿ' \\-]+" %}
     <div class="row justify-content-center">

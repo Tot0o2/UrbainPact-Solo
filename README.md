@@ -24,17 +24,21 @@ classes/
   controller_factory.class.php  instancie le contrôleur demandé
   controller_accueil.class.php  page d'accueil
   controller_utilisateur.class.php  connexion, déconnexion, inscription, liste (direction)
+  controller_signalement.class.php  CRUD des signalements selon le rôle
   validator.class.php           validation serveur d'un formulaire par tableau de règles
   bd.class.php                  connexion PDO (Singleton)
   utilisateur.class.php / utilisateur.dao.php   utilisateur et son DAO
   categorie.class.php / categorie.dao.php       catégorie et son DAO
-templates/                 vues Twig, héritant de base_template.html.twig
+  signalement.class.php / signalement.dao.php   signalement (avec sa catégorie) et son DAO
+templates/                 vues Twig, héritant de base_template.html.twig (macros.html.twig : champ de formulaire)
 config/config.example.json modèle de configuration (accès BDD)
 sql/schema.sql             création des tables et triggers
 sql/donnees_test.sql       jeu de données de test
 tests/test_dao.php         vérification des DAO sur la base de test
 tests/test_connexion.php   vérification de la connexion, des rôles et de l'inscription
 tests/test_validator.php   vérification de la classe Validator
+tests/test_signalement.php vérification du CRUD des signalements et des droits
+tests/http.php             outils communs aux tests HTTP
 css/  js/                  styles et scripts
 ```
 
@@ -71,6 +75,39 @@ classDiagram
         +findAll() Categorie[]
         +findById(int id) Categorie
     }
+    class Signalement {
+        +STATUTS$
+        -int id
+        -string titre
+        -string description
+        -string latitude
+        -string longitude
+        -Categorie categorie
+        -int utilisateurId
+        -string statut
+        -int nbVotes
+        -bool approuve
+        -string dateCreation
+        -string dateResolution
+        -string auteur
+    }
+    class SignalementDao {
+        +findAll(bool tous, int utilisateurId) Signalement[]
+        +findById(int id) Signalement
+        +insert(Signalement s)
+        +update(Signalement s)
+        +delete(int id)
+    }
+    class ControllerSignalement {
+        +lister()
+        +afficher()
+        +creer()
+        +modifier()
+        +supprimer()
+        -traiterFormulaire(Signalement s, bool moderation) array
+        -chargerVisible() Signalement
+        -peutModifier(array u, Signalement s) bool
+    }
     class Controller {
         #Environment twig
         #array get
@@ -95,6 +132,13 @@ classDiagram
         +getMessagesErreurs() array
     }
     Controller <|-- ControllerUtilisateur
+    Controller <|-- ControllerSignalement
+    ControllerSignalement ..> Validator
+    ControllerSignalement ..> SignalementDao
+    ControllerSignalement ..> CategorieDao
+    SignalementDao ..> Signalement
+    SignalementDao ..> Bd
+    Signalement "0..*" --> "1" Categorie : catégorie
     ControllerUtilisateur ..> Validator
     ControllerUtilisateur ..> UtilisateurDao
     UtilisateurDao ..> Utilisateur
@@ -111,6 +155,20 @@ classDiagram
 - Dans un contrôleur, `$this->exigerRole('direction')` réserve une page : un visiteur est envoyé vers la connexion, un autre rôle reçoit une erreur 403. Sans argument, elle accepte tout utilisateur connecté.
 - Chaque formulaire POST contient `<input type="hidden" name="csrf" value="{{ csrf }}">`, et le contrôleur appelle `$this->verifierCsrf()` avant de traiter les données.
 - Dans les vues, `utilisateur` (ou `null` pour un visiteur) donne l'utilisateur connecté : la barre de navigation s'adapte à son rôle.
+
+### Signalements
+
+| Action | URL (`index.php?controleur=signalement&methode=…`) | Qui |
+|---|---|---|
+| Lister (DataTables) | `lister` | tout le monde : les approuvés ; un citoyen voit aussi les siens en attente ; agents et direction voient tout |
+| Voir le détail | `afficher&id=N` | mêmes règles ; un signalement non visible renvoie 404 |
+| Créer | `creer` | citoyen |
+| Modifier | `modifier&id=N` | l'auteur tant que le statut est « non traité », ou la direction (qui peut aussi l'approuver) |
+| Supprimer | `supprimer&id=N` (POST + CSRF) | mêmes droits que la modification |
+
+- Relation 1-N : un signalement a une catégorie, choisie dans une liste déroulante remplie par `CategorieDao` ; le serveur vérifie qu'elle existe.
+- Validation HTML5 (`required`, `minlength`/`maxlength`, `type="number"` avec `min`/`max`/`step`, `placeholder`, `title`, texte d'aide) et serveur avec `Validator` (règles `valeur_min`/`valeur_max` ajoutées pour la latitude et la longitude).
+- Un nouveau signalement est « non traité » et « en attente » jusqu'à son approbation par la direction. Le statut, les votes, la carte et les photos viendront avec leurs propres fonctionnalités.
 
 ### Ajouter une fonctionnalité
 
@@ -142,6 +200,8 @@ Vérifier les DAO sur la base de test : `php -d zend.assertions=1 tests/test_dao
 Vérifier la classe de validation (sans base) : `php -d zend.assertions=1 tests/test_validator.php` (affiche `OK`).
 
 Vérifier la connexion, les rôles et l'inscription, site lancé avec `php -S localhost:8000` : `php -d zend.assertions=1 tests/test_connexion.php` (affiche `OK`). Avec XAMPP, passer l'URL du site en argument, par exemple `php -d zend.assertions=1 tests/test_connexion.php http://localhost/UrbainPact-Solo`.
+
+Vérifier le CRUD des signalements, même condition : `php -d zend.assertions=1 tests/test_signalement.php` (affiche `OK`).
 
 `config/config.json` contient les accès BDD : il est exclu du dépôt par `.gitignore`.
 

@@ -1,0 +1,157 @@
+<?php
+/**
+ * @file controller_signalement.class.php
+ * @brief CRUD des signalements : lister, afficher, créer, modifier, supprimer.
+ *
+ * Droits : tout le monde voit les signalements approuvés ; l'auteur voit aussi les siens,
+ * la direction et les agents voient tout. Seul un citoyen crée. L'auteur modifie ou supprime
+ * le sien tant qu'il n'est pas pris en charge (non traité) ; la direction modifie, approuve
+ * et supprime n'importe lequel.
+ */
+class ControllerSignalement extends Controller
+{
+    /** Liste des signalements visibles par l'utilisateur, en tableau DataTables. */
+    public function lister(): void
+    {
+        $u = $_SESSION['utilisateur'] ?? null;
+        $signalements = (new SignalementDao())->findAll($u && $u['role'] !== 'citoyen', $u['id'] ?? null);
+        echo $this->twig->render('signalement_lister.html.twig', ['signalements' => $signalements]);
+    }
+
+    /** Détail d'un signalement. */
+    public function afficher(): void
+    {
+        $s = $this->chargerVisible();
+        $u = $_SESSION['utilisateur'] ?? null;
+        echo $this->twig->render('signalement_afficher.html.twig', [
+            's' => $s, 'modifiable' => $u && $this->peutModifier($u, $s),
+        ]);
+    }
+
+    /** Formulaire de création, réservé aux citoyens ; enregistre puis affiche le signalement. */
+    public function creer(): void
+    {
+        $u = $this->exigerRole('citoyen');
+        $s = new Signalement(utilisateurId: $u['id']);
+        $erreurs = $this->traiterFormulaire($s, false);
+        if ($erreurs === []) {
+            (new SignalementDao())->insert($s);
+            $this->rediriger('index.php?controleur=signalement&methode=afficher&id=' . $s->getId());
+        }
+        $this->afficherFormulaire($s, $erreurs ?? [], false);
+    }
+
+    /** Formulaire de modification, pour l'auteur (signalement non traité) ou la direction. */
+    public function modifier(): void
+    {
+        $u = $this->exigerRole();
+        $s = $this->chargerVisible();
+        $this->exigerModifiable($u, $s);
+        $moderation = $u['role'] === 'direction';
+        $erreurs = $this->traiterFormulaire($s, $moderation);
+        if ($erreurs === []) {
+            (new SignalementDao())->update($s);
+            $this->rediriger('index.php?controleur=signalement&methode=afficher&id=' . $s->getId());
+        }
+        $this->afficherFormulaire($s, $erreurs ?? [], $moderation);
+    }
+
+    /** Supprime un signalement (POST avec jeton anti-CSRF), mêmes droits que la modification. */
+    public function supprimer(): void
+    {
+        $u = $this->exigerRole();
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->rediriger('index.php?controleur=signalement&methode=lister');
+        }
+        $this->verifierCsrf();
+        $s = $this->chargerVisible();
+        $this->exigerModifiable($u, $s);
+        (new SignalementDao())->delete($s->getId());
+        $this->rediriger('index.php?controleur=signalement&methode=lister');
+    }
+
+    /** Nombre décimal à 6 décimales au plus (l'attribut pattern n'existe pas sur les champs type="number"). */
+    private const FORMAT_DECIMAL = '/^-?\d{1,3}(\.\d{1,6})?$/';
+
+    /** Règles de validation côté serveur du formulaire (voir Validator). */
+    private const REGLES = [
+        'titre' => ['obligatoire' => true, 'longueur_min' => 5, 'longueur_max' => 150],
+        'description' => ['obligatoire' => true, 'longueur_min' => 10, 'longueur_max' => 2000],
+        'categorie_id' => ['obligatoire' => true, 'format' => '/^\d+$/'],
+        'latitude' => ['obligatoire' => true, 'format' => self::FORMAT_DECIMAL, 'valeur_min' => -90, 'valeur_max' => 90],
+        'longitude' => ['obligatoire' => true, 'format' => self::FORMAT_DECIMAL, 'valeur_min' => -180, 'valeur_max' => 180],
+    ];
+
+    /**
+     * Si le formulaire est envoyé : vérifie le jeton, copie les champs dans $s et les valide.
+     * @param bool $moderation true si la case « approuvé » est lue (direction)
+     * @return array|null null si rien n'est envoyé, sinon les erreurs par champ (vide si tout est valide)
+     */
+    private function traiterFormulaire(Signalement $s, bool $moderation): ?array
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            return null;
+        }
+        $this->verifierCsrf();
+        $d = [];
+        foreach (array_keys(self::REGLES) as $champ) {
+            $d[$champ] = trim((string) ($this->post[$champ] ?? ''));
+        }
+        $validator = new Validator(self::REGLES);
+        $validator->valider($d);
+        $erreurs = $validator->getMessagesErreurs();
+        $categorie = isset($erreurs['categorie_id']) ? null : (new CategorieDao())->findById((int) $d['categorie_id']);
+        if (!$categorie) {
+            $erreurs['categorie_id'] ??= 'Choisissez une catégorie de la liste.';
+        }
+        $s->setTitre($d['titre']);
+        $s->setDescription($d['description']);
+        $s->setLatitude($d['latitude']);
+        $s->setLongitude($d['longitude']);
+        if ($categorie) {
+            $s->setCategorie($categorie);
+        }
+        if ($moderation) {
+            $s->setApprouve(isset($this->post['approuve']));
+        }
+        return $erreurs;
+    }
+
+    /** Affiche le formulaire de création ou de modification. */
+    private function afficherFormulaire(Signalement $s, array $erreurs, bool $moderation): void
+    {
+        echo $this->twig->render('signalement_formulaire.html.twig', [
+            's' => $s, 'erreurs' => $erreurs, 'moderation' => $moderation,
+            'categories' => (new CategorieDao())->findAll(),
+        ]);
+    }
+
+    /**
+     * @return Signalement le signalement dont l'id est dans l'URL, s'il est visible par l'utilisateur
+     * @throws Exception (404) s'il n'existe pas ou n'est pas visible, pour ne pas révéler les signalements en attente
+     */
+    private function chargerVisible(): Signalement
+    {
+        $s = (new SignalementDao())->findById((int) ($this->get['id'] ?? 0));
+        $u = $_SESSION['utilisateur'] ?? null;
+        if (!$s || !($s->isApprouve() || ($u && ($u['role'] !== 'citoyen' || $u['id'] === $s->getUtilisateurId())))) {
+            throw new Exception("Ce signalement n'existe pas.", 404);
+        }
+        return $s;
+    }
+
+    /** @return bool true si $u peut modifier ou supprimer $s */
+    private function peutModifier(array $u, Signalement $s): bool
+    {
+        return $u['role'] === 'direction'
+            || ($u['id'] === $s->getUtilisateurId() && $s->getStatut() === 'non_traite');
+    }
+
+    /** @throws Exception code 403 si $u ne peut pas modifier $s */
+    private function exigerModifiable(array $u, Signalement $s): void
+    {
+        if (!$this->peutModifier($u, $s)) {
+            throw new Exception('Seul son auteur, tant que le signalement est non traité, ou la direction peut le modifier.', 403);
+        }
+    }
+}
