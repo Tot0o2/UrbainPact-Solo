@@ -10,6 +10,7 @@
 {% block contenu %}
     <div class="row justify-content-center">
         <div class="col-md-10 col-lg-8">
+            <div class="card shadow-sm"><div class="card-body p-4">
             <h1 class="h3 mb-3">{{ titrePage }}</h1>
             <form method="post" action="index.php?controleur=signalement&amp;methode={{ s.id ? 'modifier&amp;id=' ~ s.id : 'creer' }}">
                 <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -69,6 +70,7 @@
                     <a href="index.php?controleur=signalement&amp;methode={{ s.id ? 'afficher&amp;id=' ~ s.id : 'lister' }}" class="btn btn-outline-secondary">Annuler</a>
                 </div>
             </form>
+            </div></div>
         </div>
     </div>
 {% endblock %}

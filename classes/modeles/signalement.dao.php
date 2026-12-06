@@ -54,6 +54,13 @@ class SignalementDao
         return $ligne ? $this->hydrate($ligne) : null;
     }
 
+    /** @return array nombre de signalements approuvés (donc publics) par statut, chaque clé de Signalement::STATUTS présente */
+    public function compterParStatut(): array
+    {
+        $req = $this->pdo->query('SELECT statut, COUNT(*) FROM signalement WHERE approuve GROUP BY statut');
+        return $req->fetchAll(PDO::FETCH_KEY_PAIR) + array_fill_keys(array_keys(Signalement::STATUTS), 0);
+    }
+
     /** Enregistre un nouveau signalement (non traité, non approuvé) et lui donne son id. */
     public function insert(Signalement $s): void
     {

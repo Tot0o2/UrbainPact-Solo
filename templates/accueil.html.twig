@@ -1,9 +1,64 @@
 {% extends 'base_template.html.twig' %}
 
 {% block contenu %}
-    <div class="p-5 bg-light rounded-3">
-        <h1 class="display-5">Bienvenue sur {{ nomApp }}</h1>
-        <p class="lead">Signalez les problèmes de votre ville et suivez leur résolution.</p>
-        <a href="index.php?controleur=signalement&amp;methode=lister" class="btn btn-primary btn-lg">Voir les signalements</a>
+    <section class="banniere mb-4">
+        <div class="container">
+            <div class="row align-items-center g-4">
+                <div class="col-lg-7">
+                    <h1 class="display-5 fw-bold">Votre ville, votre voix</h1>
+                    <p class="lead my-3">Signalez les problèmes de l’espace public à Bayonne et suivez leur résolution par les services municipaux.</p>
+                    <div class="d-flex flex-wrap gap-2">
+                        {# le bouton principal dépend du rôle : seul un citoyen crée un signalement #}
+                        {% if utilisateur and utilisateur.role == 'citoyen' %}
+                            <a class="btn btn-primary btn-lg" href="index.php?controleur=signalement&amp;methode=creer"><i class="bi bi-plus-circle me-1" aria-hidden="true"></i>Faire un signalement</a>
+                        {% elseif not utilisateur %}
+                            <a class="btn btn-primary btn-lg" href="index.php?controleur=utilisateur&amp;methode=inscription"><i class="bi bi-person-plus me-1" aria-hidden="true"></i>Créer un compte</a>
+                        {% endif %}
+                        <a class="btn btn-outline-secondary btn-lg" href="index.php?controleur=signalement&amp;methode=lister"><i class="bi bi-map me-1" aria-hidden="true"></i>Voir les signalements</a>
+                    </div>
+                </div>
+                <div class="col-lg-5 d-none d-lg-block text-center">
+                    <img src="img/logo.png" alt="Logo {{ nomApp }}" width="260">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {# chiffres des signalements publics (approuvés) #}
+    {% set statuts = {non_traite: 'non traités', en_cours: 'en cours', resolu: 'résolus'} %}
+    {% set icones = {non_traite: 'hourglass-split', en_cours: 'tools', resolu: 'check-circle'} %}
+    <div class="row g-3 mb-5">
+        <div class="col-6 col-md-3">
+            <div class="card h-100 text-center"><div class="card-body">
+                <span class="pastille mb-2"><i class="bi bi-megaphone" aria-hidden="true"></i></span>
+                <div class="fs-2 fw-bold">{{ chiffres|reduce((total, n) => total + n, 0) }}</div>
+                <div class="text-body-secondary small">signalements</div>
+            </div></div>
+        </div>
+        {% for cle, libelle in statuts %}
+            <div class="col-6 col-md-3">
+                <div class="card h-100 text-center"><div class="card-body">
+                    <span class="pastille mb-2"><i class="bi bi-{{ icones[cle] }}" aria-hidden="true"></i></span>
+                    <div class="fs-2 fw-bold">{{ chiffres[cle] }}</div>
+                    <div class="text-body-secondary small">{{ libelle }}</div>
+                </div></div>
+            </div>
+        {% endfor %}
+    </div>
+
+    <h2 class="h4 mb-3">Comment ça marche ?</h2>
+    <div class="row g-3">
+        {% for etape in [
+            ['camera', '1. Signalez', 'Un nid-de-poule, un lampadaire éteint ? Décrivez-le, placez-le sur la carte, ajoutez une photo.'],
+            ['hand-thumbs-up', '2. Votez', 'Soutenez les signalements de vos voisins pour faire remonter les plus urgents.'],
+            ['truck', '3. Suivez', 'La mairie confie le problème à une équipe. Suivez son statut jusqu’à la résolution.']] %}
+            <div class="col-md-4">
+                <div class="card h-100"><div class="card-body">
+                    <span class="pastille pastille-accent mb-3"><i class="bi bi-{{ etape[0] }}" aria-hidden="true"></i></span>
+                    <h3 class="h5">{{ etape[1] }}</h3>
+                    <p class="text-body-secondary mb-0">{{ etape[2] }}</p>
+                </div></div>
+            </div>
+        {% endfor %}
     </div>
 {% endblock %}

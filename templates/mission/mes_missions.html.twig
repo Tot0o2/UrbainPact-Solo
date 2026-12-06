@@ -2,8 +2,10 @@
 
 {% block titre %}Mes missions · {{ nomApp }}{% endblock %}
 
+{% import 'macros.html.twig' as f %}
+
 {% block contenu %}
-    <h1 class="h3 mb-3">Mes missions</h1>
+    <h1 class="h3 mb-3"><i class="bi bi-clipboard-check me-2" aria-hidden="true"></i>Mes missions</h1>
     {% if not equipe %}
         <p class="alert alert-info">Vous n’êtes dans aucune équipe : la direction doit vous y ajouter pour que vous receviez des missions.</p>
     {% else %}
@@ -17,9 +19,9 @@
                 {% for m in missions %}
                     <tr>
                         <td><a href="index.php?controleur=signalement&amp;methode=afficher&amp;id={{ m.signalementId }}">{{ m.titreSignalement }}</a></td>
-                        <td>{{ m.categorie }}</td>
+                        <td>{{ f.categorie(m.categorie) }}</td>
                         <td data-order="{{ m.dateAttribution }}">{{ m.dateAttribution|date('d/m/Y H:i') }}</td>
-                        <td>{{ constant('Mission::STATUTS')[m.statut] }}{% if m.dateCloture %} le {{ m.dateCloture|date('d/m/Y') }}{% endif %}</td>
+                        <td>{{ f.statut(m.statut, constant('Mission::STATUTS'), m.dateCloture ? ' le ' ~ m.dateCloture|date('d/m/Y')) }}</td>
                         <td>
                             {% set suivant = m.statutSuivant() %}
                             {% if suivant %}

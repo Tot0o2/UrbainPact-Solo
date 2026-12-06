@@ -5,40 +5,56 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block titre %}{{ nomApp }}{% endblock %}</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.datatables.net/2.1.8/css/dataTables.bootstrap5.min.css">
+    <link rel="icon" type="image/png" href="img/favicon.png">
     {% block styles %}{% endblock %}
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="d-flex flex-column min-vh-100">
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    {# rubrique courante : classe active + aria-current ; les rubriques sont celles de la query string ?controleur= #}
+    {% macro lien(rubrique, cible, url, icone, libelle) %}
+        <li class="nav-item"><a class="nav-link{{ rubrique == cible ? ' active' }}"{% if rubrique == cible %} aria-current="page"{% endif %} href="{{ url }}"><i class="bi bi-{{ icone }} me-1" aria-hidden="true"></i>{{ libelle }}</a></li>
+    {% endmacro %}
+    {% import _self as nav %}
+    <nav class="navbar navbar-expand-lg bg-white shadow-sm">
         <div class="container">
-            <a class="navbar-brand" href="index.php">{{ nomApp }}</a>
+            <a class="navbar-brand d-flex align-items-center gap-2" href="index.php">
+                <img src="img/logo-embleme.png" alt="" height="40">{{ nomApp|upper }}
+            </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-controls="menu" aria-expanded="false" aria-label="Ouvrir le menu">
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="menu">
-                <ul class="navbar-nav ms-auto">
-                    <li class="nav-item"><a class="nav-link" href="index.php">Accueil</a></li>
-                    <li class="nav-item"><a class="nav-link" href="index.php?controleur=signalement&amp;methode=lister">Signalements</a></li>
+                <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
+                    {{ nav.lien(rubrique, 'accueil', 'index.php', 'house', 'Accueil') }}
+                    {{ nav.lien(rubrique, 'signalement', 'index.php?controleur=signalement&methode=lister', 'megaphone', 'Signalements') }}
                     {% block menu %}{% endblock %}
                     {% if utilisateur %}
                         {% if utilisateur.role == 'direction' %}
-                            <li class="nav-item"><a class="nav-link" href="index.php?controleur=utilisateur&amp;methode=lister">Utilisateurs</a></li>
-                            <li class="nav-item"><a class="nav-link" href="index.php?controleur=equipe&amp;methode=lister">Équipes</a></li>
-                            <li class="nav-item"><a class="nav-link" href="index.php?controleur=mission&amp;methode=lister">Missions</a></li>
+                            {{ nav.lien(rubrique, 'utilisateur', 'index.php?controleur=utilisateur&methode=lister', 'people', 'Utilisateurs') }}
+                            {{ nav.lien(rubrique, 'equipe', 'index.php?controleur=equipe&methode=lister', 'person-gear', 'Équipes') }}
+                            {{ nav.lien(rubrique, 'mission', 'index.php?controleur=mission&methode=lister', 'clipboard-check', 'Missions') }}
                         {% elseif utilisateur.role == 'agent' %}
-                            <li class="nav-item"><a class="nav-link" href="index.php?controleur=mission&amp;methode=mesMissions">Mes missions</a></li>
+                            {{ nav.lien(rubrique, 'mission', 'index.php?controleur=mission&methode=mesMissions', 'clipboard-check', 'Mes missions') }}
                         {% endif %}
-                        <li class="nav-item"><span class="navbar-text mx-lg-2">{{ utilisateur.prenom }} · {{ utilisateur.role|capitalize }}</span></li>
-                        <li class="nav-item">
-                            <form method="post" action="index.php?controleur=utilisateur&amp;methode=deconnexion">
-                                <input type="hidden" name="csrf" value="{{ csrf }}">
-                                <button type="submit" class="btn btn-outline-light btn-sm mt-1 mt-lg-0">Déconnexion</button>
-                            </form>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="bi bi-person-circle me-1" aria-hidden="true"></i>{{ utilisateur.prenom }}
+                                <span class="badge rounded-pill text-bg-light border ms-1">{{ utilisateur.role|capitalize }}</span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li>
+                                    <form method="post" action="index.php?controleur=utilisateur&amp;methode=deconnexion">
+                                        <input type="hidden" name="csrf" value="{{ csrf }}">
+                                        <button type="submit" class="dropdown-item"><i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>Déconnexion</button>
+                                    </form>
+                                </li>
+                            </ul>
                         </li>
                     {% else %}
-                        <li class="nav-item"><a class="nav-link" href="index.php?controleur=utilisateur&amp;methode=connexion">Connexion</a></li>
-                        <li class="nav-item"><a class="nav-link" href="index.php?controleur=utilisateur&amp;methode=inscription">Inscription</a></li>
+                        {{ nav.lien(rubrique, 'utilisateur', 'index.php?controleur=utilisateur&methode=connexion', 'box-arrow-in-right', 'Connexion') }}
+                        <li class="nav-item"><a class="btn btn-primary btn-sm ms-lg-2" href="index.php?controleur=utilisateur&amp;methode=inscription">Inscription</a></li>
                     {% endif %}
                 </ul>
             </div>
@@ -49,8 +65,11 @@
         {% block contenu %}{% endblock %}
     </main>
 
-    <footer class="bg-light py-3 text-center text-muted">
-        <small>{{ nomApp }} · SAÉ 3.01 · IUT de Bayonne</small>
+    <footer class="pied py-4 mt-auto">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+            <span class="d-flex align-items-center gap-2"><img src="img/logo-embleme.png" alt="" height="28">{{ nomApp }} · Ville de Bayonne</span>
+            <span>SAÉ 3.01 · IUT de Bayonne</span>
+        </div>
     </footer>
 
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>

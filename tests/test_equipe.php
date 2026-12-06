@@ -39,7 +39,7 @@ foreach (['lea.martin@exemple.fr', 'agent.voirie@urbainpact.fr'] as $email) {
 connecter('direction@urbainpact.fr');
 [$code, , $corps] = req("{$e}lister");
 assert($code === 200 && str_contains($corps, 'Équipe Lumière') && str_contains($corps, 'Mobilier urbain') && str_contains($corps, 'Paul Durand'));
-assert(str_contains($corps, 'controleur=equipe&amp;methode=lister">Équipes') && str_contains($corps, 'methode=afficher&amp;id=2">Équipe Lumière'));
+assert(str_contains($corps, 'controleur=equipe&amp;methode=lister"><i class="bi bi-person-gear me-1" aria-hidden="true"></i>Équipes') && str_contains($corps, 'methode=afficher&amp;id=2">Équipe Lumière'));
 
 // validation serveur : champs, nom déjà pris, ids absents de la liste, formulaire trafiqué
 $corps = req("{$e}creer", ['csrf' => jeton(), 'nom' => 'ab', 'service' => '', 'categories' => ['999'], 'agents' => ['4']])[2];

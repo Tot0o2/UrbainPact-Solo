@@ -47,7 +47,8 @@ $email = 'test.inscription@exemple.fr';
 $loc = req($inscription, ['csrf' => jeton(), 'nom' => "D'Artagnan-Hélène", 'prenom' => 'Toto', 'email' => $email,
     'ville' => 'Anglet', 'mot_de_passe' => 'motdepasse', 'confirmation' => 'motdepasse', 'role' => 'direction'])[1];
 assert($loc === 'index.php');
-assert(str_contains(req($base)[2], 'Toto · Citoyen'));
+$corps = req($base)[2];
+assert(str_contains($corps, '</i>Toto') && str_contains($corps, '>Citoyen</span>'));
 $u = (new UtilisateurDao())->findByEmail($email);
 assert($u->getRole() === 'citoyen' && password_verify('motdepasse', $u->getMotDePasse()));
 Bd::getInstance()->getConnexion()->prepare('DELETE FROM utilisateur WHERE id = ?')->execute([$u->getId()]);

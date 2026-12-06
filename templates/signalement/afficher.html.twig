@@ -2,6 +2,8 @@
 
 {% block titre %}{{ s.titre }} · {{ nomApp }}{% endblock %}
 
+{% import 'macros.html.twig' as f %}
+
 {% block contenu %}
     <nav aria-label="Fil d'Ariane">
         <ol class="breadcrumb">
@@ -13,9 +15,9 @@
         <div class="card-body">
             <h1 class="h3 card-title">{{ s.titre }}</h1>
             <p class="mb-3">
-                <span class="badge text-bg-secondary">{{ s.categorie.libelle }}</span>
-                <span class="badge text-bg-info">{{ constant('Signalement::STATUTS')[s.statut] }}</span>
-                {% if not s.approuve %}<span class="badge text-bg-warning">En attente d'approbation</span>{% endif %}
+                <span class="badge rounded-pill text-bg-light border">{{ f.categorie(s.categorie.libelle) }}</span>
+                {{ f.statut(s.statut, constant('Signalement::STATUTS')) }}
+                {% if not s.approuve %}<span class="badge rounded-pill text-bg-warning">En attente d'approbation</span>{% endif %}
             </p>
             {# nl2br garde les retours à la ligne ; Twig échappe le texte avant (anti-XSS) #}
             <p class="card-text">{{ s.description|nl2br }}</p>
@@ -24,7 +26,7 @@
                 <dt class="col-sm-3">Position</dt><dd class="col-sm-9">{{ s.latitude }}, {{ s.longitude }}</dd>
                 <dt class="col-sm-3">Score</dt>
                 <dd class="col-sm-9">
-                    <span class="fw-bold">{{ s.nbVotes }}</span>
+                    <span class="fw-bold fs-5">{{ s.nbVotes }}</span>
                     {# seul un citoyen vote, et pas pour son propre signalement (revérifié par ControllerVote) #}
                     {% if utilisateur and utilisateur.role == 'citoyen' and utilisateur.id != s.utilisateurId %}
                         <form method="post" action="index.php?controleur=vote&amp;methode=voter&amp;id={{ s.id }}"
@@ -50,11 +52,11 @@
         {% set direction = utilisateur and utilisateur.role == 'direction' %}
         {% if mission or (direction and s.approuve and s.statut == 'non_traite') %}
             <div class="card-body border-top">
-                <h2 class="h5">Mission</h2>
+                <h2 class="h5"><i class="bi bi-clipboard-check me-2" aria-hidden="true"></i>Mission</h2>
                 {% if mission %}
                     <p class="mb-2">
                         Confiée à <strong>{{ mission.equipe.nom }}</strong> le {{ mission.dateAttribution|date('d/m/Y à H:i') }}
-                        <span class="badge text-bg-info">{{ constant('Mission::STATUTS')[mission.statut] }}{% if mission.dateCloture %} le {{ mission.dateCloture|date('d/m/Y') }}{% endif %}</span>
+                        {{ f.statut(mission.statut, constant('Mission::STATUTS'), mission.dateCloture ? ' le ' ~ mission.dateCloture|date('d/m/Y')) }}
                     </p>
                     {% if direction and mission.estActive() %}
                         <div class="d-flex gap-2">
@@ -73,7 +75,7 @@
             </div>
         {% endif %}
         <div class="card-body border-top">
-            <h2 class="h5">Historique</h2>
+            <h2 class="h5"><i class="bi bi-clock-history me-2" aria-hidden="true"></i>Historique</h2>
             {% if historique is empty %}
                 <p class="text-body-secondary mb-0">Aucun changement de statut pour l’instant.</p>
             {% else %}
@@ -90,7 +92,7 @@
             {% endif %}
         </div>
         <div class="card-body border-top">
-            <h2 class="h5">Photos</h2>
+            <h2 class="h5"><i class="bi bi-camera me-2" aria-hidden="true"></i>Photos</h2>
             {% if photos is empty %}<p class="text-body-secondary">Aucune photo.</p>{% endif %}
             <div class="row g-3 mb-3">
                 {% for p in photos %}
@@ -133,11 +135,11 @@
         </div>
         {% if modifiable %}
             <div class="card-footer d-flex gap-2">
-                <a href="index.php?controleur=signalement&amp;methode=modifier&amp;id={{ s.id }}" class="btn btn-primary">Modifier</a>
+                <a href="index.php?controleur=signalement&amp;methode=modifier&amp;id={{ s.id }}" class="btn btn-primary"><i class="bi bi-pencil me-1" aria-hidden="true"></i>Modifier</a>
                 <form method="post" action="index.php?controleur=signalement&amp;methode=supprimer&amp;id={{ s.id }}"
                       onsubmit="return confirm('Supprimer définitivement ce signalement ?');">
                     <input type="hidden" name="csrf" value="{{ csrf }}">
-                    <button type="submit" class="btn btn-outline-danger">Supprimer</button>
+                    <button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash3 me-1" aria-hidden="true"></i>Supprimer</button>
                 </form>
             </div>
         {% endif %}

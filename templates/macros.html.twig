@@ -17,3 +17,17 @@
     <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
     <script src="js/carte.js"></script>
 {% endmacro %}
+
+{# Badge coloré d'un statut de signalement ou de mission : gris = à faire, jaune = en cours, vert = terminé #}
+{% macro statut(cle, libelles, suffixe) %}
+    {% set styles = {non_traite: ['secondary', 'hourglass-split'], attribuee: ['info', 'person-check'], en_cours: ['warning', 'tools'],
+                     resolu: ['success', 'check-circle'], cloturee: ['success', 'check-circle']} %}
+    {% set st = styles[cle] ?? ['secondary', 'circle'] %}
+    <span class="badge rounded-pill bg-{{ st[0] }}-subtle text-{{ st[0] }}-emphasis border border-{{ st[0] }}-subtle"><i class="bi bi-{{ st[1] }} me-1" aria-hidden="true"></i>{{ libelles[cle] }}{{ suffixe }}</span>
+{% endmacro %}
+
+{# Catégorie avec son icône ; une catégorie ajoutée plus tard prend l'icône générique #}
+{% macro categorie(libelle) %}
+    {% set icones = {'Voirie': 'cone-striped', 'Éclairage public': 'lightbulb', 'Propreté': 'trash3', 'Espaces verts': 'tree', 'Mobilier urbain': 'signpost-2'} %}
+    <span class="text-nowrap"><i class="bi bi-{{ icones[libelle] ?? 'tag' }} me-1 text-body-secondary" aria-hidden="true"></i>{{ libelle }}</span>
+{% endmacro %}

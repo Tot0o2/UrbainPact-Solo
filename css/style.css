@@ -1,5 +1,60 @@
 /* Styles propres à UrbainPact, en complément de Bootstrap */
 
+/* Thème : vert sarcelle et vert feuillage, tirés du logo. Bootstrap lit ces variables. */
+:root {
+    --up-principale: #26706e;
+    --up-survol: #1c5856;
+    --up-accent: #7aab55;
+    --up-banniere: #e6f3e6;
+    --up-titre: #1d4f3f;
+    --bs-primary: var(--up-principale);
+    --bs-primary-rgb: 38, 112, 110;
+    --bs-link-color: var(--up-principale);
+    --bs-link-color-rgb: 38, 112, 110;
+    --bs-link-hover-color: var(--up-survol);
+    --bs-link-hover-color-rgb: 28, 88, 86;
+    --bs-border-radius: .75rem;
+    --bs-border-radius-lg: 1.25rem;
+    --bs-focus-ring-color: rgba(38, 112, 110, .25);
+}
+
+/* fond de page seulement : --bs-body-bg colorerait aussi les cartes et les champs */
+body { background-color: #f7faf5; }
+
+/* Les composants Bootstrap gardent leur bleu compilé : on leur redonne les couleurs du thème */
+.btn { border-radius: 999px; }
+.input-group .btn { border-radius: var(--bs-border-radius); }
+.btn-primary {
+    --bs-btn-bg: var(--up-principale); --bs-btn-border-color: var(--up-principale);
+    --bs-btn-hover-bg: var(--up-survol); --bs-btn-hover-border-color: var(--up-survol);
+    --bs-btn-active-bg: var(--up-survol); --bs-btn-active-border-color: var(--up-survol);
+    --bs-btn-disabled-bg: var(--up-principale); --bs-btn-disabled-border-color: var(--up-principale);
+}
+.btn-outline-primary {
+    --bs-btn-color: var(--up-principale); --bs-btn-border-color: var(--up-principale);
+    --bs-btn-hover-bg: var(--up-principale); --bs-btn-hover-border-color: var(--up-principale);
+    --bs-btn-active-bg: var(--up-survol); --bs-btn-active-border-color: var(--up-survol);
+}
+.text-bg-primary { background-color: var(--up-principale) !important; }
+.form-control:focus, .form-select:focus, .form-check-input:focus { border-color: var(--up-principale); box-shadow: 0 0 0 .25rem var(--bs-focus-ring-color); }
+.form-check-input:checked { background-color: var(--up-principale); border-color: var(--up-principale); }
+.page-link { --bs-pagination-color: var(--up-principale); --bs-pagination-active-bg: var(--up-principale); --bs-pagination-active-border-color: var(--up-principale); }
+.card { border-color: #e4e7e2; }
+
+/* Barre de navigation : rubrique courante soulignée en vert */
+.navbar-brand { color: var(--up-principale) !important; font-weight: 800; letter-spacing: .04em; }
+.navbar .nav-link.active { color: var(--up-principale); font-weight: 600; box-shadow: inset 0 -3px 0 var(--up-accent); }
+
+/* Pied de page */
+.pied { background: #fff; border-top: 3px solid var(--up-accent); color: #6b7280; }
+
+/* Accueil */
+.banniere { background: var(--up-banniere); border-radius: var(--bs-border-radius-lg); padding: 3rem 0; }
+.banniere h1 { color: var(--up-titre); }
+.pastille { width: 3rem; height: 3rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+    font-size: 1.4rem; background: #dcebea; color: var(--up-principale); }
+.pastille-accent { background: #e6f0de; color: #4d7a33; }
+
 /* Vignettes des photos d'un signalement, toutes au même format */
 .photo-signalement { aspect-ratio: 4 / 3; object-fit: cover; width: 100%; }
 
