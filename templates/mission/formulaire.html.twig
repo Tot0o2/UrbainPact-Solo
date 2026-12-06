@@ -1,0 +1,47 @@
+{% extends 'base_template.html.twig' %}
+
+{% set titrePage = m.id ? 'Réattribuer la mission' : 'Attribuer le signalement' %}
+
+{% block titre %}{{ titrePage }} · {{ nomApp }}{% endblock %}
+
+{% block contenu %}
+    <div class="row justify-content-center">
+        <div class="col-md-10 col-lg-8">
+            <h1 class="h3 mb-3">{{ titrePage }}</h1>
+            <p>
+                <a href="index.php?controleur=signalement&amp;methode=afficher&amp;id={{ s.id }}">{{ s.titre }}</a>
+                <span class="badge text-bg-secondary">{{ s.categorie.libelle }}</span>
+                {% if m.id %}<br><span class="text-body-secondary">Actuellement confiée à {{ m.equipe.nom }}.</span>{% endif %}
+            </p>
+            {% if equipes is empty %}
+                <div class="alert alert-warning">
+                    Aucune équipe n’a la compétence « {{ s.categorie.libelle }} ».
+                    <a href="index.php?controleur=equipe&amp;methode=lister" class="alert-link">Gérer les équipes</a>
+                </div>
+            {% else %}
+                <form method="post" action="index.php?controleur=mission&amp;methode={{ m.id ? 'modifier' : 'creer' }}&amp;id={{ m.id ?: s.id }}">
+                    <input type="hidden" name="csrf" value="{{ csrf }}">
+                    {# Relation 1-N : une mission est confiée à une équipe, choisie parmi celles qui ont la compétence #}
+                    <div class="mb-3">
+                        <label for="equipe_id" class="form-label">Équipe</label>
+                        <select class="form-select{{ erreurs.equipe_id is defined ? ' is-invalid' }}" id="equipe_id" name="equipe_id"
+                                required aria-describedby="equipe_id-aide" title="Choisissez l’équipe qui traitera ce signalement.">
+                            <option value="">Choisir une équipe…</option>
+                            {% for e in equipes %}
+                                <option value="{{ e.id }}"{{ m.equipe and m.equipe.id == e.id ? ' selected' }}>
+                                    {{ e.nom }} ({{ e.service }}, {{ e.agents|length }} agent{{ e.agents|length > 1 ? 's' }})
+                                </option>
+                            {% endfor %}
+                        </select>
+                        {% if erreurs.equipe_id is defined %}<div class="invalid-feedback">{{ erreurs.equipe_id }}</div>{% endif %}
+                        <div id="equipe_id-aide" class="form-text">Seules les équipes compétentes pour « {{ s.categorie.libelle }} » sont proposées.</div>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">{{ m.id ? 'Réattribuer' : 'Attribuer' }}</button>
+                        <a href="index.php?controleur=signalement&amp;methode=afficher&amp;id={{ s.id }}" class="btn btn-outline-secondary">Annuler</a>
+                    </div>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

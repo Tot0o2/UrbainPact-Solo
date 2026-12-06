@@ -31,6 +31,7 @@ classes/
     controller_photo.class.php    ajout, affichage et suppression des photos d'un signalement
     controller_vote.class.php     vote +1 / -1 des citoyens
     controller_equipe.class.php   CRUD des équipes, leurs compétences et leurs agents (direction)
+    controller_mission.class.php  attribution des signalements aux équipes compétentes (direction)
   modeles/
     bd.class.php                  connexion PDO (Singleton)
     utilisateur.class.php / utilisateur.dao.php   utilisateur et son DAO
@@ -39,11 +40,13 @@ classes/
     photo.class.php / photo.dao.php               photo d'un signalement et son DAO
     vote.class.php / vote.dao.php                 vote d'un citoyen sur un signalement et son DAO
     equipe.class.php / equipe.dao.php             équipe (avec ses compétences et ses agents) et son DAO
+    mission.class.php / mission.dao.php           mission (signalement confié à une équipe) et son DAO
 templates/                 vues Twig, héritant de base_template.html.twig
   base_template.html.twig, macros.html.twig (champ de formulaire), accueil, erreur
   utilisateur/             connexion, inscription, lister
   signalement/             lister, afficher, formulaire
   equipe/                  lister, afficher, formulaire
+  mission/                 lister, formulaire
 uploads/                   photos envoyées (accès direct interdit par uploads/.htaccess, non versionnées)
 config/config.example.json modèle de configuration (accès BDD)
 sql/schema.sql             création des tables et triggers
@@ -55,6 +58,7 @@ tests/test_signalement.php vérification du CRUD des signalements et des droits
 tests/test_photo.php       vérification de l'envoi des photos, de leurs contrôles et des droits
 tests/test_vote.php        vérification du vote, du score, du tri par priorité et des droits
 tests/test_equipe.php      vérification du CRUD des équipes, des compétences, des agents et des droits
+tests/test_mission.php     vérification de l'attribution, de la réattribution, de l'annulation et des droits
 tests/http.php             outils communs aux tests HTTP
 css/  js/                  styles et scripts (js/carte.js : cartes Leaflet)
 ```
@@ -161,6 +165,7 @@ classDiagram
     class EquipeDao {
         +findAll() Equipe[]
         +findById(int id) Equipe
+        +findByCompetence(int categorieId) Equipe[]
         +nomPris(string nom, int saufId) bool
         +equipesDesAgents() array
         +insert(Equipe e)
@@ -178,6 +183,38 @@ classDiagram
         -traiterFormulaire(Equipe e, array categories, array agents) array
         -choisir(string champ, array permis) array
         -charger() Equipe
+    }
+    class Mission {
+        +STATUTS$
+        -int id
+        -int signalementId
+        -Equipe equipe
+        -int utilisateurId
+        -string statut
+        -string dateAttribution
+        -string dateCloture
+        -string titreSignalement
+        -string categorie
+        +estActive() bool
+    }
+    class MissionDao {
+        +findAll() Mission[]
+        +findById(int id) Mission
+        +findActive(int signalementId) Mission
+        +insert(Mission m) bool
+        +update(Mission m)
+        +delete(Mission m) bool
+        -transaction(callable f) bool
+    }
+    class ControllerMission {
+        +lister()
+        +creer()
+        +modifier()
+        +supprimer()
+        -formulaire(Mission m, Signalement s)
+        -traiterFormulaire(Mission m, array equipes) array
+        -chargerSignalement(int id) Signalement
+        -chargerActive() Mission
     }
     class SignalementDao {
         +findAll(bool tous, int utilisateurId) Signalement[]
@@ -223,6 +260,16 @@ classDiagram
     Controller <|-- ControllerPhoto
     Controller <|-- ControllerVote
     Controller <|-- ControllerEquipe
+    Controller <|-- ControllerMission
+    ControllerMission ..> Validator
+    ControllerMission ..> MissionDao
+    ControllerMission ..> EquipeDao
+    ControllerMission ..> SignalementDao
+    ControllerSignalement ..> MissionDao
+    MissionDao ..> Mission
+    MissionDao ..> Bd
+    Mission "0..*" --> "1" Signalement : signalement
+    Mission "0..*" --> "1" Equipe : équipe
     ControllerEquipe ..> Validator
     ControllerEquipe ..> EquipeDao
     ControllerEquipe ..> CategorieDao
@@ -281,7 +328,7 @@ classDiagram
 
 - Relation 1-N : un signalement a une catégorie, choisie dans une liste déroulante remplie par `CategorieDao` ; le serveur vérifie qu'elle existe.
 - Validation HTML5 (`required`, `minlength`/`maxlength`, `type="number"` avec `min`/`max`/`step`, `placeholder`, `title`, texte d'aide) et serveur avec `Validator` (règles `valeur_min`/`valeur_max` ajoutées pour la latitude et la longitude).
-- Un nouveau signalement est « non traité » et « en attente » jusqu'à son approbation par la direction. Le statut viendra avec sa propre fonctionnalité.
+- Un nouveau signalement est « non traité » et « en attente » jusqu'à son approbation par la direction. Il passe « en cours » quand la direction l'attribue à une équipe (voir Missions).
 - Les règles de visibilité et de modification sont dans `Signalement::estVisiblePar()` et `estModifiablePar()`, partagées avec les photos.
 
 ### Carte
@@ -335,6 +382,20 @@ classDiagram
 - `EquipeDao` écrit l'équipe, ses compétences et ses agents dans une transaction (`beginTransaction`, `commit`, `rollBack`) : si une ligne échoue, rien n'est enregistré. La table de liaison est vidée puis réécrite.
 - Supprimer une équipe retire ses agents (qui restent inscrits) et ses compétences, dans une transaction ; une équipe qui a des missions est gardée.
 
+### Missions
+
+| Action | URL (`index.php?controleur=mission&methode=…`) | Qui |
+|---|---|---|
+| Lister (DataTables) | `lister`, lien « Missions » du menu | direction |
+| Attribuer | `creer&id=N` (N = signalement), bouton « Attribuer à une équipe » sur le détail | direction, si le signalement est approuvé et non traité (sinon 400) |
+| Réattribuer | `modifier&id=N` (N = mission) | direction, si la mission n'est pas clôturée (sinon 400) |
+| Annuler | `supprimer&id=N` (POST + CSRF) | direction, si la mission n'est pas clôturée (sinon 400) |
+
+- Relation 1-N : une mission est confiée à une équipe, choisie dans une liste déroulante (`select required`). Seules les équipes qui ont la compétence de la catégorie du signalement (`EquipeDao::findByCompetence()`) sont proposées ; le serveur refuse toute autre équipe (formulaire trafiqué, ou compétence retirée entre-temps). S'il n'y en a aucune, la page renvoie vers la gestion des équipes.
+- Statut : attribuer passe le signalement « en cours » (son auteur ne peut plus le modifier), annuler supprime la mission et le remet « non traité ». Les deux écritures se font dans une transaction. Réattribuer change l'équipe et remet la mission à « attribuée », datée du jour.
+- Un signalement n'a qu'une mission active : l'insertion ne passe que si le signalement est encore « non traité » (`UPDATE … WHERE statut = 'non_traite'` dans la transaction), ce qui bloque un double envoi.
+- Le détail d'un signalement montre l'équipe chargée de sa mission à tous ceux qui le voient ; les boutons sont réservés à la direction. Les missions clôturées restent dans la liste, sans actions. Le suivi par les agents (en cours, clôturée) viendra avec sa propre fonctionnalité.
+
 ### Ajouter une fonctionnalité
 
 Pour une entité `xxx` :
@@ -371,6 +432,8 @@ Vérifier le CRUD des signalements, même condition : `php -d zend.assertions=1 
 Vérifier les votes, site lancé avec `php -S localhost:8000` : `php -d zend.assertions=1 tests/test_vote.php` (affiche `OK`).
 
 Vérifier les équipes, site lancé avec `php -S localhost:8000` : `php -d zend.assertions=1 tests/test_equipe.php` (affiche `OK`).
+
+Vérifier les missions, site lancé avec `php -S localhost:8000` : `php -d zend.assertions=1 tests/test_mission.php` (affiche `OK`).
 
 Vérifier les photos, site lancé avec `php -d upload_max_filesize=6M -d post_max_size=8M -S localhost:8000` : `php -d zend.assertions=1 tests/test_photo.php` (affiche `OK`).
 

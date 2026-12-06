@@ -1,0 +1,117 @@
+<?php
+/**
+ * @file mission.dao.php
+ * @brief Accès à la table mission, avec l'équipe et le signalement concernés.
+ * Attribuer ou annuler une mission change aussi le statut du signalement : les deux écritures
+ * se font dans une transaction.
+ */
+class MissionDao
+{
+    private const SELECT = 'SELECT m.id, m.statut, m.date_attribution, m.date_cloture, m.signalement_id, m.utilisateur_id,
+            e.id AS equipe_id, e.nom AS equipe_nom, s.titre, c.libelle
+        FROM mission m
+        JOIN equipe e ON e.id = m.equipe_id
+        JOIN signalement s ON s.id = m.signalement_id
+        JOIN categorie c ON c.id = s.categorie_id';
+    private PDO $pdo;
+
+    /** @param PDO|null $pdo connexion, par défaut celle du Singleton Bd */
+    public function __construct(?PDO $pdo = null)
+    {
+        $this->pdo = $pdo ?? Bd::getInstance()->getConnexion();
+    }
+
+    /** @return Mission[] toutes les missions, de la plus récente à la plus ancienne */
+    public function findAll(): array
+    {
+        $req = $this->pdo->query(self::SELECT . ' ORDER BY m.date_attribution DESC, m.id DESC');
+        return array_map([$this, 'hydrate'], $req->fetchAll());
+    }
+
+    /** @return Mission|null la mission, ou null si l'id n'existe pas */
+    public function findById(int $id): ?Mission
+    {
+        $req = $this->pdo->prepare(self::SELECT . ' WHERE m.id = :id');
+        $req->execute(['id' => $id]);
+        $ligne = $req->fetch();
+        return $ligne ? $this->hydrate($ligne) : null;
+    }
+
+    /** @return Mission|null la mission non clôturée du signalement, ou null s'il n'en a pas */
+    public function findActive(int $signalementId): ?Mission
+    {
+        $req = $this->pdo->prepare(self::SELECT . " WHERE m.signalement_id = :id AND m.statut <> 'cloturee'");
+        $req->execute(['id' => $signalementId]);
+        $ligne = $req->fetch();
+        return $ligne ? $this->hydrate($ligne) : null;
+    }
+
+    /**
+     * Enregistre une nouvelle mission et passe le signalement « en cours ».
+     * @return bool false (et rien n'est écrit) si le signalement n'est plus « non traité » entre-temps
+     */
+    public function insert(Mission $m): bool
+    {
+        return $this->transaction(function () use ($m) {
+            // la condition sur le statut empêche deux missions pour un même signalement (double clic, deux onglets)
+            $req = $this->pdo->prepare("UPDATE signalement SET statut = 'en_cours' WHERE id = :id AND statut = 'non_traite'");
+            $req->execute(['id' => $m->getSignalementId()]);
+            if ($req->rowCount() !== 1) {
+                return false;
+            }
+            $this->pdo->prepare('INSERT INTO mission (signalement_id, equipe_id, utilisateur_id) VALUES (:sid, :eid, :uid)')
+                ->execute(['sid' => $m->getSignalementId(), 'eid' => $m->getEquipe()->getId(), 'uid' => $m->getUtilisateurId()]);
+            $m->setId((int) $this->pdo->lastInsertId());
+            return true;
+        });
+    }
+
+    /** Réattribue la mission à l'équipe de $m : elle repart à « attribuée », datée de maintenant. */
+    public function update(Mission $m): void
+    {
+        $this->pdo->prepare("UPDATE mission SET equipe_id = :eid, utilisateur_id = :uid, statut = 'attribuee',
+            date_attribution = NOW() WHERE id = :id AND statut <> 'cloturee'")
+            ->execute(['eid' => $m->getEquipe()->getId(), 'uid' => $m->getUtilisateurId(), 'id' => $m->getId()]);
+    }
+
+    /**
+     * Annule la mission (la supprime) et remet son signalement « non traité ».
+     * @return bool false (et rien n'est écrit) si la mission est clôturée ou n'existe plus
+     */
+    public function delete(Mission $m): bool
+    {
+        return $this->transaction(function () use ($m) {
+            $req = $this->pdo->prepare("DELETE FROM mission WHERE id = :id AND statut <> 'cloturee'");
+            $req->execute(['id' => $m->getId()]);
+            if ($req->rowCount() !== 1) {
+                return false;
+            }
+            $this->pdo->prepare("UPDATE signalement SET statut = 'non_traite' WHERE id = :id")->execute(['id' => $m->getSignalementId()]);
+            return true;
+        });
+    }
+
+    /**
+     * Exécute $f dans une transaction : tout est écrit si $f renvoie true, rien sinon ou si une requête échoue.
+     * @return bool ce que renvoie $f
+     */
+    private function transaction(callable $f): bool
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $ok = $f();
+            $ok ? $this->pdo->commit() : $this->pdo->rollBack();
+            return $ok;
+        } catch (Throwable $ex) {
+            $this->pdo->rollBack();
+            throw $ex;
+        }
+    }
+
+    /** Transforme une ligne (mission + équipe + signalement) en objet Mission. */
+    private function hydrate(array $l): Mission
+    {
+        return new Mission((int) $l['id'], (int) $l['signalement_id'], new Equipe((int) $l['equipe_id'], $l['equipe_nom']),
+            (int) $l['utilisateur_id'], $l['statut'], $l['date_attribution'], $l['date_cloture'], $l['titre'], $l['libelle']);
+    }
+}

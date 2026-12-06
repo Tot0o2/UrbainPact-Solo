@@ -18,7 +18,7 @@ class ControllerSignalement extends Controller
         echo $this->twig->render('signalement/lister.html.twig', ['signalements' => $signalements]);
     }
 
-    /** Détail d'un signalement, avec le vote de l'utilisateur connecté s'il en a un. */
+    /** Détail d'un signalement, avec sa mission en cours et le vote de l'utilisateur connecté s'il en a un. */
     public function afficher(): void
     {
         $s = $this->chargerVisible();
@@ -26,6 +26,7 @@ class ControllerSignalement extends Controller
         echo $this->twig->render('signalement/afficher.html.twig', [
             's' => $s, 'modifiable' => $s->estModifiablePar($u),
             'photos' => (new PhotoDao())->findBySignalement($s->getId()),
+            'mission' => (new MissionDao())->findActive($s->getId()),
             'monVote' => $u ? (new VoteDao())->find($u['id'], $s->getId())?->getValeur() : null,
         ]);
     }

@@ -1,0 +1,35 @@
+{% extends 'base_template.html.twig' %}
+
+{% block titre %}Missions · {{ nomApp }}{% endblock %}
+
+{% block contenu %}
+    <h1 class="h3 mb-3">Missions</h1>
+    <p class="text-body-secondary">Pour attribuer un signalement, ouvrez-le depuis la <a href="index.php?controleur=signalement&amp;methode=lister">liste des signalements</a>.</p>
+    <div class="table-responsive">
+        {# ordre initial : date d'attribution décroissante, comme la requête #}
+        <table class="table table-striped align-middle datatable" data-order='[[3, "desc"]]'>
+            <thead><tr><th>Signalement</th><th>Catégorie</th><th>Équipe</th><th>Attribuée le</th><th>Statut</th><th>Actions</th></tr></thead>
+            <tbody>
+            {% for m in missions %}
+                <tr>
+                    <td><a href="index.php?controleur=signalement&amp;methode=afficher&amp;id={{ m.signalementId }}">{{ m.titreSignalement }}</a></td>
+                    <td>{{ m.categorie }}</td>
+                    <td><a href="index.php?controleur=equipe&amp;methode=afficher&amp;id={{ m.equipe.id }}">{{ m.equipe.nom }}</a></td>
+                    <td data-order="{{ m.dateAttribution }}">{{ m.dateAttribution|date('d/m/Y H:i') }}</td>
+                    <td>{{ constant('Mission::STATUTS')[m.statut] }}{% if m.dateCloture %} le {{ m.dateCloture|date('d/m/Y') }}{% endif %}</td>
+                    <td class="text-nowrap">
+                        {% if m.estActive() %}
+                            <a href="index.php?controleur=mission&amp;methode=modifier&amp;id={{ m.id }}" class="btn btn-sm btn-primary">Réattribuer</a>
+                            <form method="post" action="index.php?controleur=mission&amp;methode=supprimer&amp;id={{ m.id }}" class="d-inline"
+                                  onsubmit="return confirm('Annuler cette mission ? Le signalement redeviendra non traité.');">
+                                <input type="hidden" name="csrf" value="{{ csrf }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Annuler</button>
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}
