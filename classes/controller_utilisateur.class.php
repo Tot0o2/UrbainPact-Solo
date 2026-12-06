@@ -65,26 +65,31 @@ class ControllerUtilisateur extends Controller
         echo $this->twig->render('utilisateur_lister.html.twig', ['utilisateurs' => (new UtilisateurDao())->findAll()]);
     }
 
+    /** Lettres (accentuées comprises), espaces, tirets et apostrophes : même motif que l'attribut pattern des vues. */
+    private const FORMAT_NOM = "/^[A-Za-zÀ-ÖØ-öø-ÿ' -]+$/u";
+
+    /** Règles de validation côté serveur du formulaire d'inscription (voir Validator). */
+    private const REGLES_INSCRIPTION = [
+        'prenom' => ['obligatoire' => true, 'longueur_max' => 80, 'format' => self::FORMAT_NOM],
+        'nom' => ['obligatoire' => true, 'longueur_max' => 80, 'format' => self::FORMAT_NOM],
+        'email' => ['obligatoire' => true, 'longueur_max' => 180, 'format' => FILTER_VALIDATE_EMAIL],
+        'ville' => ['obligatoire' => true, 'longueur_max' => 100, 'format' => self::FORMAT_NOM],
+        'mot_de_passe' => ['obligatoire' => true, 'longueur_min' => 8, 'longueur_max' => 72],
+    ];
+
     /**
-     * Validation côté serveur du formulaire d'inscription.
+     * Validation côté serveur du formulaire d'inscription : règles du Validator,
+     * puis règles qui demandent la base ou deux champs (email libre, confirmation).
      * @param array $d champs texte déjà nettoyés (nom, prenom, email, ville)
      * @return array messages d'erreur indexés par nom de champ ; vide si tout est valide
      */
     private function validerInscription(array $d, string $mdp, string $confirmation): array
     {
-        $erreurs = [];
-        foreach (['nom' => 80, 'prenom' => 80, 'ville' => 100] as $champ => $max) {
-            if ($d[$champ] === '' || mb_strlen($d[$champ]) > $max) {
-                $erreurs[$champ] = "Obligatoire, $max caractères au maximum.";
-            }
-        }
-        if (!filter_var($d['email'], FILTER_VALIDATE_EMAIL) || mb_strlen($d['email']) > 180) {
-            $erreurs['email'] = 'Adresse email invalide.';
-        } elseif ((new UtilisateurDao())->findByEmail($d['email'])) {
+        $validator = new Validator(self::REGLES_INSCRIPTION);
+        $validator->valider($d + ['mot_de_passe' => $mdp]);
+        $erreurs = $validator->getMessagesErreurs();
+        if (!isset($erreurs['email']) && (new UtilisateurDao())->findByEmail($d['email'])) {
             $erreurs['email'] = 'Cette adresse email est déjà utilisée.';
-        }
-        if (mb_strlen($mdp) < 8) {
-            $erreurs['mot_de_passe'] = 'Au moins 8 caractères.';
         }
         if ($mdp !== $confirmation) {
             $erreurs['confirmation'] = 'Les deux mots de passe ne sont pas identiques.';

@@ -64,11 +64,13 @@ req("$base?controleur=utilisateur&methode=deconnexion", ['csrf' => jeton()]);
 $inscription = "$base?controleur=utilisateur&methode=inscription";
 $corps = req($inscription, ['csrf' => jeton(), 'nom' => '', 'prenom' => 'A', 'email' => 'lea.martin@exemple.fr',
     'ville' => 'Bayonne', 'mot_de_passe' => 'court', 'confirmation' => 'autre'])[2];
-foreach (['déjà utilisée', 'Au moins 8', 'pas identiques', 'Obligatoire'] as $msg) {
+foreach (['déjà utilisée', 'Au moins 8', 'pas identiques', 'obligatoire'] as $msg) {
     assert(str_contains($corps, $msg), $msg);
 }
+assert(str_contains(req($inscription, ['csrf' => jeton(), 'nom' => 'Test', 'prenom' => '<script>', 'email' => 'pas-un-email',
+    'ville' => 'Bayonne', 'mot_de_passe' => 'motdepasse', 'confirmation' => 'motdepasse'])[2], 'Format invalide'));
 $email = 'test.inscription@exemple.fr';
-$loc = req($inscription, ['csrf' => jeton(), 'nom' => '<b>Test</b>', 'prenom' => 'Toto', 'email' => $email,
+$loc = req($inscription, ['csrf' => jeton(), 'nom' => "D'Artagnan-Hélène", 'prenom' => 'Toto', 'email' => $email,
     'ville' => 'Anglet', 'mot_de_passe' => 'motdepasse', 'confirmation' => 'motdepasse', 'role' => 'direction'])[1];
 assert($loc === 'index.php');
 assert(str_contains(req($base)[2], 'Toto · Citoyen'));

@@ -24,6 +24,7 @@ classes/
   controller_factory.class.php  instancie le contrôleur demandé
   controller_accueil.class.php  page d'accueil
   controller_utilisateur.class.php  connexion, déconnexion, inscription, liste (direction)
+  validator.class.php           validation serveur d'un formulaire par tableau de règles
   bd.class.php                  connexion PDO (Singleton)
   utilisateur.class.php / utilisateur.dao.php   utilisateur et son DAO
   categorie.class.php / categorie.dao.php       catégorie et son DAO
@@ -33,6 +34,7 @@ sql/schema.sql             création des tables et triggers
 sql/donnees_test.sql       jeu de données de test
 tests/test_dao.php         vérification des DAO sur la base de test
 tests/test_connexion.php   vérification de la connexion, des rôles et de l'inscription
+tests/test_validator.php   vérification de la classe Validator
 css/  js/                  styles et scripts
 ```
 
@@ -86,7 +88,14 @@ classDiagram
         -validerInscription(array d, string mdp, string confirmation) array
         -connecter(Utilisateur u)
     }
+    class Validator {
+        -array regles
+        -array messagesErreurs
+        +valider(array donnees) bool
+        +getMessagesErreurs() array
+    }
     Controller <|-- ControllerUtilisateur
+    ControllerUtilisateur ..> Validator
     ControllerUtilisateur ..> UtilisateurDao
     UtilisateurDao ..> Utilisateur
     CategorieDao ..> Categorie
@@ -97,7 +106,7 @@ classDiagram
 ### Connexion et rôles
 
 - `index.php?controleur=utilisateur&methode=connexion` : connexion par email et mot de passe (`password_verify`). La session garde l'id, le prénom, le nom et le rôle ; son identifiant est régénéré à la connexion.
-- `methode=inscription` : création d'un compte citoyen (validation HTML5 et PHP, mot de passe haché avec `password_hash`). Le rôle n'est jamais lu dans le formulaire.
+- `methode=inscription` : création d'un compte citoyen, mot de passe haché avec `password_hash`. Le rôle n'est jamais lu dans le formulaire. Validation côté client en HTML5 (types, `required`, `minlength`/`maxlength`, `pattern`, `placeholder` et `title` pour guider) et côté serveur avec la classe `Validator` (règles `obligatoire`, `longueur_min`, `longueur_max`, `format`), plus l'unicité de l'email et la confirmation du mot de passe. Les erreurs serveur s'affichent sous chaque champ.
 - `methode=deconnexion` : en POST uniquement, depuis le bouton de la barre de navigation.
 - Dans un contrôleur, `$this->exigerRole('direction')` réserve une page : un visiteur est envoyé vers la connexion, un autre rôle reçoit une erreur 403. Sans argument, elle accepte tout utilisateur connecté.
 - Chaque formulaire POST contient `<input type="hidden" name="csrf" value="{{ csrf }}">`, et le contrôleur appelle `$this->verifierCsrf()` avant de traiter les données.
@@ -129,6 +138,8 @@ php -S localhost:8000                               # puis ouvrir http://localho
 Comptes de test (mot de passe `motdepasse` pour tous) : `direction@urbainpact.fr` (direction), `agent.voirie@urbainpact.fr` et `agent.lumiere@urbainpact.fr` (agents), `lea.martin@exemple.fr`, `hugo.garcia@exemple.fr` et `ines.bernard@exemple.fr` (citoyens).
 
 Vérifier les DAO sur la base de test : `php -d zend.assertions=1 tests/test_dao.php` (affiche `OK`).
+
+Vérifier la classe de validation (sans base) : `php -d zend.assertions=1 tests/test_validator.php` (affiche `OK`).
 
 Vérifier la connexion, les rôles et l'inscription, site lancé avec `php -S localhost:8000` : `php -d zend.assertions=1 tests/test_connexion.php` (affiche `OK`). Avec XAMPP, passer l'URL du site en argument, par exemple `php -d zend.assertions=1 tests/test_connexion.php http://localhost/UrbainPact-Solo`.
 
