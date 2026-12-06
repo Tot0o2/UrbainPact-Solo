@@ -68,6 +68,8 @@ CREATE TABLE vote (
   utilisateur_id INT UNSIGNED NOT NULL,
   signalement_id INT UNSIGNED NOT NULL,
   CHECK (valeur IN (1, -1)),
+  -- un seul vote par citoyen et par signalement
+  UNIQUE (utilisateur_id, signalement_id),
   FOREIGN KEY (utilisateur_id)
     REFERENCES utilisateur(id),
   FOREIGN KEY (signalement_id)
@@ -94,6 +96,12 @@ AFTER DELETE ON vote FOR EACH ROW
   UPDATE signalement
   SET nb_votes = nb_votes - OLD.valeur
   WHERE id = OLD.signalement_id;
+-- changement d'avis : +1 vers -1 retire 2, et inversement
+CREATE TRIGGER trg_vote_au
+AFTER UPDATE ON vote FOR EACH ROW
+  UPDATE signalement
+  SET nb_votes = nb_votes - OLD.valeur + NEW.valeur
+  WHERE id = NEW.signalement_id;
 CREATE TABLE mission (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   statut ENUM('attribuee','en_cours',
