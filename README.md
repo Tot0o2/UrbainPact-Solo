@@ -9,6 +9,7 @@ Projet SAÉ 3.01, BUT Informatique, IUT de Bayonne.
 - PHP 8.1+ orienté objet, sans framework
 - Twig 3 (installé avec Composer) pour les vues
 - Bootstrap 5 et DataTables (CDN)
+- Leaflet 1.9 (CDN) et les tuiles OpenStreetMap pour les cartes, sans clé API
 - MySQL via PDO et requêtes préparées
 - Doxygen pour la documentation
 
@@ -48,7 +49,7 @@ tests/test_validator.php   vérification de la classe Validator
 tests/test_signalement.php vérification du CRUD des signalements et des droits
 tests/test_photo.php       vérification de l'envoi des photos, de leurs contrôles et des droits
 tests/http.php             outils communs aux tests HTTP
-css/  js/                  styles et scripts
+css/  js/                  styles et scripts (js/carte.js : cartes Leaflet)
 ```
 
 ### Diagramme de classes (modèle)
@@ -210,8 +211,16 @@ classDiagram
 
 - Relation 1-N : un signalement a une catégorie, choisie dans une liste déroulante remplie par `CategorieDao` ; le serveur vérifie qu'elle existe.
 - Validation HTML5 (`required`, `minlength`/`maxlength`, `type="number"` avec `min`/`max`/`step`, `placeholder`, `title`, texte d'aide) et serveur avec `Validator` (règles `valeur_min`/`valeur_max` ajoutées pour la latitude et la longitude).
-- Un nouveau signalement est « non traité » et « en attente » jusqu'à son approbation par la direction. Le statut, les votes et la carte viendront avec leurs propres fonctionnalités.
+- Un nouveau signalement est « non traité » et « en attente » jusqu'à son approbation par la direction. Le statut et les votes viendront avec leurs propres fonctionnalités.
 - Les règles de visibilité et de modification sont dans `Signalement::estVisiblePar()` et `estModifiablePar()`, partagées avec les photos.
+
+### Carte
+
+- La page `lister` affiche au-dessus du tableau une carte centrée sur Bayonne avec un marqueur par signalement de la liste : mêmes données, donc mêmes droits que le tableau. La popup donne le titre (lien vers le détail) et la catégorie.
+- Dans le formulaire de création ou de modification, un clic sur la carte remplit la latitude et la longitude (6 décimales) ; une saisie à la main déplace le marqueur. Les champs gardent leur validation HTML5 et serveur.
+- Anti-XSS : Twig échappe le JSON des points dans l'attribut `data-points`, et `js/carte.js` construit les popups avec `textContent`, jamais en HTML.
+- Leaflet est chargé depuis jsDelivr avec un contrôle d'intégrité (`integrity`), seulement sur les pages qui ont une carte (macros `leaflet_css` et `leaflet_js` de `templates/macros.html.twig`).
+- Tuiles : `tile.openstreetmap.org`, données © contributeurs OpenStreetMap sous licence ODbL. L'attribution reste visible en bas de la carte, comme l'exige la [politique d'usage des tuiles](https://operations.osmfoundation.org/policies/tiles/), qui convient à un trafic faible comme celui de ce projet.
 
 ### Photos
 

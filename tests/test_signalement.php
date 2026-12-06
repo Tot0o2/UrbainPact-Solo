@@ -1,7 +1,7 @@
 <?php
 /**
  * @file test_signalement.php
- * @brief Teste le CRUD des signalements, les droits par rôle, la validation et le XSS via HTTP.
+ * @brief Teste le CRUD des signalements, la carte, les droits par rôle, la validation et le XSS via HTTP.
  * Lancer le site (php -S localhost:8000), puis : php -d zend.assertions=1 tests/test_signalement.php [url]
  * Crée puis supprime un signalement de test.
  */
@@ -15,6 +15,7 @@ $valide = ['titre' => '<script>alert(1)</script> Trottoir', 'description' => "Da
 // visiteur : voit les approuvés, pas le signalement 5 en attente, ne peut pas créer
 [$code, , $corps] = req("{$s}lister");
 assert($code === 200 && str_contains($corps, 'Lampadaire éteint') && !str_contains($corps, 'Haie qui déborde'));
+assert(str_contains($corps, 'class="carte-signalements') && str_contains($corps, 'leaflet.js')); // les points de la carte viennent de la même liste
 assert(req("{$s}afficher&id=5")[0] === 404);
 assert(req("{$s}afficher&id=999")[0] === 404);
 assert(req("{$s}creer")[1] === 'index.php?controleur=utilisateur&methode=connexion');
@@ -39,7 +40,9 @@ $id = (int) $m[1];
 $corps = req("{$s}afficher&id=$id")[2];
 assert(str_contains($corps, '&lt;script&gt;') && !str_contains($corps, '<script>alert'));
 assert(str_contains($corps, "Dalle descellée<br />") && str_contains($corps, 'En attente'));
-assert(str_contains(req("{$s}lister")[2], 'Trottoir')); // l'auteur voit son signalement en attente
+$corps = req("{$s}lister")[2];
+assert(str_contains($corps, 'Trottoir') && !str_contains($corps, '<script>alert')); // l'auteur voit le sien en attente, échappé jusque dans la carte
+assert(str_contains(req("{$s}modifier&id=$id")[2], 'class="carte-position'));
 
 // l'auteur modifie le sien, mais pas celui d'un autre ni un signalement déjà en cours
 assert(req("{$s}modifier&id=$id", ['csrf' => jeton(), 'titre' => 'Trottoir abîmé', 'approuve' => '1'] + $valide)[1] === 'index.php?controleur=signalement&methode=afficher&id=' . $id);
