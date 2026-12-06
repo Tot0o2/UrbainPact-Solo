@@ -1,0 +1,13 @@
+{
+    "bd": {
+        "hote": "localhost",
+        "port": 3306,
+        "nom": "urbainpact",
+        "utilisateur": "root",
+        "mot_de_passe": ""
+    },
+    "app": {
+        "nom": "UrbainPact",
+        "debug": true
+    }
+}

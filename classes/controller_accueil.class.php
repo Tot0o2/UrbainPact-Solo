@@ -1,0 +1,13 @@
+<?php
+/**
+ * @file controller_accueil.class.php
+ * @brief Page d'accueil du site.
+ */
+class ControllerAccueil extends Controller
+{
+    /** Affiche la page d'accueil. */
+    public function afficher(): void
+    {
+        echo $this->twig->render('accueil.html.twig');
+    }
+}

@@ -1,0 +1,11 @@
+# Générer la doc : doxygen Doxyfile  → docs/html/index.html
+PROJECT_NAME     = "UrbainPact"
+OUTPUT_LANGUAGE  = French
+INPUT            = classes index.php include.php README.md
+USE_MDFILE_AS_MAINPAGE = README.md
+FILE_PATTERNS    = *.php
+RECURSIVE        = YES
+EXTRACT_ALL      = YES
+EXTRACT_PRIVATE  = YES
+OUTPUT_DIRECTORY = docs
+GENERATE_LATEX   = NO
