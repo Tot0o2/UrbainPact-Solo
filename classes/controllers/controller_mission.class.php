@@ -59,7 +59,7 @@ class ControllerMission extends Controller
             throw new Exception('Statut refusé : une mission « ' . Mission::STATUTS[$ancien] . ' » ne peut passer qu\'à l\'étape suivante.', 400);
         }
         $m->setStatut($d['statut']);
-        if (!(new MissionDao())->changerStatut($m, $ancien)) {
+        if (!(new MissionDao())->changerStatut($m, $ancien, $u['id'])) {
             throw new Exception('Cette mission vient d\'être modifiée par quelqu\'un d\'autre : rechargez la page.', 400);
         }
         $this->rediriger('index.php?controleur=mission&methode=mesMissions');
@@ -88,13 +88,13 @@ class ControllerMission extends Controller
     /** Annule une mission non clôturée (POST avec jeton anti-CSRF) ; le signalement redevient non traité. */
     public function supprimer(): void
     {
-        $this->exigerRole('direction');
+        $u = $this->exigerRole('direction');
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             $this->rediriger('index.php?controleur=mission&methode=lister');
         }
         $this->verifierCsrf();
         $m = $this->chargerActive();
-        if (!(new MissionDao())->delete($m)) {
+        if (!(new MissionDao())->delete($m, $u['id'])) {
             throw new Exception('Cette mission vient d\'être clôturée : elle ne peut plus être annulée.', 400);
         }
         $this->rediriger('index.php?controleur=signalement&methode=afficher&id=' . $m->getSignalementId());

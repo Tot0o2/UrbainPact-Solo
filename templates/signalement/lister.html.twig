@@ -13,6 +13,44 @@
             <a href="index.php?controleur=signalement&amp;methode=creer" class="btn btn-primary">Nouveau signalement</a>
         {% endif %}
     </div>
+    {# Filtres en GET : l'URL filtrée se partage et se met en favori ; le contrôleur revalide chaque valeur #}
+    <form method="get" action="index.php" class="row g-2 align-items-end mb-3" aria-label="Filtrer les signalements">
+        <input type="hidden" name="controleur" value="signalement">
+        <input type="hidden" name="methode" value="lister">
+        <div class="col-sm-6 col-lg-3">
+            <label for="categorie" class="form-label">Catégorie</label>
+            <select id="categorie" name="categorie" class="form-select{{ erreurs.categorie is defined ? ' is-invalid' }}">
+                <option value="">Toutes</option>
+                {% for c in categories %}
+                    <option value="{{ c.id }}"{{ choix.categorie == c.id ? ' selected' }}>{{ c.libelle }}</option>
+                {% endfor %}
+            </select>
+            {% if erreurs.categorie is defined %}<div class="invalid-feedback">{{ erreurs.categorie }}</div>{% endif %}
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <label for="statut" class="form-label">Statut</label>
+            <select id="statut" name="statut" class="form-select{{ erreurs.statut is defined ? ' is-invalid' }}">
+                <option value="">Tous</option>
+                {% for valeur, libelle in constant('Signalement::STATUTS') %}
+                    <option value="{{ valeur }}"{{ choix.statut == valeur ? ' selected' }}>{{ libelle }}</option>
+                {% endfor %}
+            </select>
+            {% if erreurs.statut is defined %}<div class="invalid-feedback">{{ erreurs.statut }}</div>{% endif %}
+        </div>
+        {% for champ, libelle in {du: 'Créé à partir du', au: "Créé jusqu'au"} %}
+            <div class="col-sm-6 col-lg-2">
+                <label for="{{ champ }}" class="form-label">{{ libelle }}</label>
+                <input type="date" id="{{ champ }}" name="{{ champ }}" value="{{ choix[champ] }}" max="{{ 'now'|date('Y-m-d') }}"
+                       class="form-control{{ erreurs[champ] is defined ? ' is-invalid' }}" title="Date au format jj/mm/aaaa, facultative">
+                {% if erreurs[champ] is defined %}<div class="invalid-feedback">{{ erreurs[champ] }}</div>{% endif %}
+            </div>
+        {% endfor %}
+        <div class="col-lg-2 d-flex gap-2">
+            <button type="submit" class="btn btn-outline-primary">Filtrer</button>
+            {% if filtre or erreurs %}<a href="index.php?controleur=signalement&amp;methode=lister" class="btn btn-link">Tout afficher</a>{% endif %}
+        </div>
+    </form>
+    {% if filtre %}<p class="text-body-secondary" role="status">{{ signalements|length }} signalement{{ signalements|length > 1 ? 's' }} correspondant aux filtres.</p>{% endif %}
     {# Les points de la carte sont les signalements de la liste, donc les mêmes droits ; Twig échappe le JSON dans l'attribut #}
     <div class="carte-signalements mb-4 rounded border" role="region" aria-label="Carte des signalements"
          data-points="{{ signalements|map(s => {id: s.id, titre: s.titre, categorie: s.categorie.libelle, lat: s.latitude, lon: s.longitude})|json_encode }}"></div>

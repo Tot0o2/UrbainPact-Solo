@@ -22,13 +22,23 @@ class SignalementDao
     /**
      * @param bool $tous true pour tous les signalements (direction, agents)
      * @param int|null $utilisateurId sinon : les approuvés, plus ceux de cet auteur s'il est donné
+     * @param array $filtres filtres déjà validés, tous facultatifs : categorie (id), statut,
+     * du et au (dates AAAA-MM-JJ de création, incluses)
      * @return Signalement[] par priorité : meilleur score d'abord, puis du plus récent au plus ancien
      */
-    public function findAll(bool $tous, ?int $utilisateurId = null): array
+    public function findAll(bool $tous, ?int $utilisateurId = null, array $filtres = []): array
     {
-        $req = $this->pdo->prepare(self::SELECT . ($tous ? '' : ' WHERE s.approuve OR s.utilisateur_id = :uid')
+        $conditions = $tous ? [] : ['(s.approuve OR s.utilisateur_id = :uid)'];
+        $params = $tous ? [] : ['uid' => $utilisateurId ?? 0];
+        $sql = ['categorie' => 's.categorie_id = :categorie', 'statut' => 's.statut = :statut',
+            'du' => 's.date_creation >= :du', 'au' => 's.date_creation < DATE_ADD(:au, INTERVAL 1 DAY)'];
+        foreach (array_intersect_key($filtres, $sql) as $nom => $valeur) {
+            $conditions[] = $sql[$nom];
+            $params[$nom] = $valeur;
+        }
+        $req = $this->pdo->prepare(self::SELECT . ($conditions ? ' WHERE ' . implode(' AND ', $conditions) : '')
             . ' ORDER BY s.nb_votes DESC, s.date_creation DESC, s.id DESC');
-        $req->execute($tous ? [] : ['uid' => $utilisateurId ?? 0]);
+        $req->execute($params);
         return array_map([$this, 'hydrate'], $req->fetchAll());
     }
 

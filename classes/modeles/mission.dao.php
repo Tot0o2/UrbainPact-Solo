@@ -2,8 +2,8 @@
 /**
  * @file mission.dao.php
  * @brief Accès à la table mission, avec l'équipe et le signalement concernés.
- * Attribuer, annuler ou clôturer une mission change aussi le statut du signalement : les deux écritures
- * se font dans une transaction.
+ * Attribuer, annuler ou clôturer une mission change aussi le statut du signalement : les deux écritures,
+ * et les lignes d'historique qui les racontent (HistoriqueDao), se font dans une transaction.
  */
 class MissionDao
 {
@@ -66,20 +66,23 @@ class MissionDao
 
     /**
      * Fait passer la mission de $ancien au statut de $m. La clôture la date et passe le signalement « résolu ».
+     * @param int $utilisateurId l'agent qui fait le changement, pour l'historique
      * @return bool false (et rien n'est écrit) si la mission n'est plus au statut $ancien (deux clics, réattribuée, annulée)
      */
-    public function changerStatut(Mission $m, string $ancien): bool
+    public function changerStatut(Mission $m, string $ancien, int $utilisateurId): bool
     {
-        return $this->transaction(function () use ($m, $ancien) {
+        return $this->transaction(function () use ($m, $ancien, $utilisateurId) {
             $req = $this->pdo->prepare("UPDATE mission SET statut = :nouveau,
                 date_cloture = IF(:nouveau2 = 'cloturee', NOW(), NULL) WHERE id = :id AND statut = :ancien");
             $req->execute(['nouveau' => $m->getStatut(), 'nouveau2' => $m->getStatut(), 'id' => $m->getId(), 'ancien' => $ancien]);
             if ($req->rowCount() !== 1) {
                 return false;
             }
+            $this->historiser($m->getSignalementId(), 'mission', $m->getStatut(), $utilisateurId);
             if ($m->getStatut() === 'cloturee') {
                 $this->pdo->prepare("UPDATE signalement SET statut = 'resolu', date_resolution = NOW() WHERE id = :id")
                     ->execute(['id' => $m->getSignalementId()]);
+                $this->historiser($m->getSignalementId(), 'signalement', 'resolu', $utilisateurId);
             }
             return true;
         });
@@ -101,6 +104,8 @@ class MissionDao
             $this->pdo->prepare('INSERT INTO mission (signalement_id, equipe_id, utilisateur_id) VALUES (:sid, :eid, :uid)')
                 ->execute(['sid' => $m->getSignalementId(), 'eid' => $m->getEquipe()->getId(), 'uid' => $m->getUtilisateurId()]);
             $m->setId((int) $this->pdo->lastInsertId());
+            $this->historiser($m->getSignalementId(), 'mission', 'attribuee', $m->getUtilisateurId());
+            $this->historiser($m->getSignalementId(), 'signalement', 'en_cours', $m->getUtilisateurId());
             return true;
         });
     }
@@ -108,26 +113,41 @@ class MissionDao
     /** Réattribue la mission à l'équipe de $m : elle repart à « attribuée », datée de maintenant. */
     public function update(Mission $m): void
     {
-        $this->pdo->prepare("UPDATE mission SET equipe_id = :eid, utilisateur_id = :uid, statut = 'attribuee',
-            date_attribution = NOW() WHERE id = :id AND statut <> 'cloturee'")
-            ->execute(['eid' => $m->getEquipe()->getId(), 'uid' => $m->getUtilisateurId(), 'id' => $m->getId()]);
+        $this->transaction(function () use ($m) {
+            $req = $this->pdo->prepare("UPDATE mission SET equipe_id = :eid, utilisateur_id = :uid, statut = 'attribuee',
+                date_attribution = NOW() WHERE id = :id AND statut <> 'cloturee'");
+            $req->execute(['eid' => $m->getEquipe()->getId(), 'uid' => $m->getUtilisateurId(), 'id' => $m->getId()]);
+            if ($req->rowCount() !== 1) {
+                return false; // clôturée entre-temps : rien ne change
+            }
+            $this->historiser($m->getSignalementId(), 'mission', 'attribuee', $m->getUtilisateurId());
+            return true;
+        });
     }
 
     /**
      * Annule la mission (la supprime) et remet son signalement « non traité ».
+     * @param int $utilisateurId le membre de la direction qui annule, pour l'historique
      * @return bool false (et rien n'est écrit) si la mission est clôturée ou n'existe plus
      */
-    public function delete(Mission $m): bool
+    public function delete(Mission $m, int $utilisateurId): bool
     {
-        return $this->transaction(function () use ($m) {
+        return $this->transaction(function () use ($m, $utilisateurId) {
             $req = $this->pdo->prepare("DELETE FROM mission WHERE id = :id AND statut <> 'cloturee'");
             $req->execute(['id' => $m->getId()]);
             if ($req->rowCount() !== 1) {
                 return false;
             }
             $this->pdo->prepare("UPDATE signalement SET statut = 'non_traite' WHERE id = :id")->execute(['id' => $m->getSignalementId()]);
+            $this->historiser($m->getSignalementId(), 'signalement', 'non_traite', $utilisateurId);
             return true;
         });
+    }
+
+    /** Ajoute une ligne d'historique, sur la connexion de la transaction en cours. */
+    private function historiser(int $signalementId, string $objet, string $statut, int $utilisateurId): void
+    {
+        (new HistoriqueDao($this->pdo))->insert(new Historique(null, $signalementId, $objet, $statut, $utilisateurId));
     }
 
     /**

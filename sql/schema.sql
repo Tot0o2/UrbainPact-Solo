@@ -121,3 +121,21 @@ CREATE TABLE mission (
   FOREIGN KEY (utilisateur_id)
     REFERENCES utilisateur(id)
 );
+-- historique des changements de statut d'un signalement et de sa mission,
+-- écrit dans la même transaction que le changement (MissionDao)
+CREATE TABLE historique (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  objet ENUM('signalement','mission') NOT NULL,
+  -- statut de signalement ou de mission selon objet
+  statut VARCHAR(20) NOT NULL,
+  date_changement DATETIME NOT NULL
+    DEFAULT CURRENT_TIMESTAMP,
+  signalement_id INT UNSIGNED NOT NULL,
+  -- qui a fait le changement (direction ou agent)
+  utilisateur_id INT UNSIGNED NOT NULL,
+  FOREIGN KEY (signalement_id)
+    REFERENCES signalement(id)
+    ON DELETE CASCADE,
+  FOREIGN KEY (utilisateur_id)
+    REFERENCES utilisateur(id)
+);

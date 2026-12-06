@@ -73,6 +73,23 @@
             </div>
         {% endif %}
         <div class="card-body border-top">
+            <h2 class="h5">Historique</h2>
+            {% if historique is empty %}
+                <p class="text-body-secondary mb-0">Aucun changement de statut pour l’instant.</p>
+            {% else %}
+                <ol class="list-unstyled mb-0">
+                    {% for h in historique %}
+                        <li>
+                            <time datetime="{{ h.dateChangement|date('Y-m-d\\TH:i') }}">{{ h.dateChangement|date('d/m/Y à H:i') }}</time> :
+                            {{ h.libelle }}
+                            {# le nom des agents et de la direction n'est montré qu'aux services municipaux #}
+                            {% if utilisateur and utilisateur.role != 'citoyen' %}<span class="text-body-secondary">par {{ h.auteur }}</span>{% endif %}
+                        </li>
+                    {% endfor %}
+                </ol>
+            {% endif %}
+        </div>
+        <div class="card-body border-top">
             <h2 class="h5">Photos</h2>
             {% if photos is empty %}<p class="text-body-secondary">Aucune photo.</p>{% endif %}
             <div class="row g-3 mb-3">
