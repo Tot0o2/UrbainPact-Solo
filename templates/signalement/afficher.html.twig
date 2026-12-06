@@ -47,6 +47,31 @@
                 {% if s.dateResolution %}<dt class="col-sm-3">Résolu le</dt><dd class="col-sm-9">{{ s.dateResolution|date('d/m/Y') }}</dd>{% endif %}
             </dl>
         </div>
+        {% set direction = utilisateur and utilisateur.role == 'direction' %}
+        {% if mission or (direction and s.approuve and s.statut == 'non_traite') %}
+            <div class="card-body border-top">
+                <h2 class="h5">Mission</h2>
+                {% if mission %}
+                    <p class="mb-2">
+                        Confiée à <strong>{{ mission.equipe.nom }}</strong> le {{ mission.dateAttribution|date('d/m/Y à H:i') }}
+                        <span class="badge text-bg-info">{{ constant('Mission::STATUTS')[mission.statut] }}</span>
+                    </p>
+                    {% if direction %}
+                        <div class="d-flex gap-2">
+                            <a href="index.php?controleur=mission&amp;methode=modifier&amp;id={{ mission.id }}" class="btn btn-sm btn-primary">Réattribuer</a>
+                            <form method="post" action="index.php?controleur=mission&amp;methode=supprimer&amp;id={{ mission.id }}"
+                                  onsubmit="return confirm('Annuler cette mission ? Le signalement redeviendra non traité.');">
+                                <input type="hidden" name="csrf" value="{{ csrf }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Annuler la mission</button>
+                            </form>
+                        </div>
+                    {% endif %}
+                {% else %}
+                    <p class="text-body-secondary mb-2">Ce signalement n’est confié à aucune équipe.</p>
+                    <a href="index.php?controleur=mission&amp;methode=creer&amp;id={{ s.id }}" class="btn btn-sm btn-primary">Attribuer à une équipe</a>
+                {% endif %}
+            </div>
+        {% endif %}
         <div class="card-body border-top">
             <h2 class="h5">Photos</h2>
             {% if photos is empty %}<p class="text-body-secondary">Aucune photo.</p>{% endif %}

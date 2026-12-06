@@ -26,6 +26,12 @@ class EquipeDao
         return $this->charger('WHERE e.id = :id', ['id' => $id])[0] ?? null;
     }
 
+    /** @return Equipe[] les équipes qui ont la compétence $categorieId, c'est-à-dire qui peuvent traiter cette catégorie */
+    public function findByCompetence(int $categorieId): array
+    {
+        return $this->charger('WHERE e.id IN (SELECT equipe_id FROM competence WHERE categorie_id = :cat)', ['cat' => $categorieId]);
+    }
+
     /** @return bool true si une autre équipe que $saufId porte déjà ce nom (colonne UNIQUE) */
     public function nomPris(string $nom, ?int $saufId = null): bool
     {
