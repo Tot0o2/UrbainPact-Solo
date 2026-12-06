@@ -1,0 +1,66 @@
+{% extends 'base_template.html.twig' %}
+
+{% set titrePage = s.id ? 'Modifier le signalement' : 'Nouveau signalement' %}
+{% block titre %}{{ titrePage }} · {{ nomApp }}{% endblock %}
+
+{% block contenu %}
+    {% import 'macros.html.twig' as f %}
+    <div class="row justify-content-center">
+        <div class="col-md-10 col-lg-8">
+            <h1 class="h3 mb-3">{{ titrePage }}</h1>
+            <form method="post" action="index.php?controleur=signalement&amp;methode={{ s.id ? 'modifier&amp;id=' ~ s.id : 'creer' }}">
+                <input type="hidden" name="csrf" value="{{ csrf }}">
+                {{ f.champ('titre', 'Titre', 'text', s.titre, erreurs,
+                    {minlength: 5, maxlength: 150, placeholder: 'Nid-de-poule rue d’Espagne',
+                     title: 'Résumez le problème en 5 à 150 caractères.'},
+                    'Résumez le problème en quelques mots (5 à 150 caractères).') }}
+
+                <div class="mb-3">
+                    <label for="description" class="form-label">Description</label>
+                    <textarea class="form-control{{ erreurs.description is defined ? ' is-invalid' }}" id="description" name="description"
+                              rows="5" required minlength="10" maxlength="2000" aria-describedby="description-aide"
+                              placeholder="Trou profond devant le numéro 12, dangereux pour les vélos."
+                              title="Décrivez le problème en 10 à 2000 caractères.">{{ s.description }}</textarea>
+                    {% if erreurs.description is defined %}<div class="invalid-feedback">{{ erreurs.description }}</div>{% endif %}
+                    <div id="description-aide" class="form-text">Ce qui ne va pas, où exactement, depuis quand (10 à 2000 caractères).</div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="categorie_id" class="form-label">Catégorie</label>
+                    <select class="form-select{{ erreurs.categorie_id is defined ? ' is-invalid' }}" id="categorie_id" name="categorie_id"
+                            required aria-describedby="categorie_id-aide" title="Choisissez la catégorie du problème.">
+                        <option value="">Choisir…</option>
+                        {% for c in categories %}
+                            <option value="{{ c.id }}"{{ s.categorie and s.categorie.id == c.id ? ' selected' }}>{{ c.libelle }}</option>
+                        {% endfor %}
+                    </select>
+                    {% if erreurs.categorie_id is defined %}<div class="invalid-feedback">{{ erreurs.categorie_id }}</div>{% endif %}
+                    <div id="categorie_id-aide" class="form-text">Elle oriente le signalement vers le bon service.</div>
+                </div>
+
+                <div class="row">
+                    <div class="col-sm-6">{{ f.champ('latitude', 'Latitude', 'number', s.latitude, erreurs,
+                        {min: -90, max: 90, step: '0.000001', placeholder: '43.490200',
+                         title: 'Nombre entre -90 et 90, 6 décimales au plus.'},
+                        'Entre -90 et 90, par exemple 43.490200 à Bayonne.') }}</div>
+                    <div class="col-sm-6">{{ f.champ('longitude', 'Longitude', 'number', s.longitude, erreurs,
+                        {min: -180, max: 180, step: '0.000001', placeholder: '-1.476100',
+                         title: 'Nombre entre -180 et 180, 6 décimales au plus.'},
+                        'Entre -180 et 180, par exemple -1.476100 à Bayonne.') }}</div>
+                </div>
+
+                {% if moderation %}
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="approuve" name="approuve" value="1"{{ s.approuve ? ' checked' }}>
+                        <label class="form-check-label" for="approuve">Approuvé : visible par tous les visiteurs</label>
+                    </div>
+                {% endif %}
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">{{ s.id ? 'Enregistrer' : 'Signaler' }}</button>
+                    <a href="index.php?controleur=signalement&amp;methode={{ s.id ? 'afficher&amp;id=' ~ s.id : 'lister' }}" class="btn btn-outline-secondary">Annuler</a>
+                </div>
+            </form>
+        </div>
+    </div>
+{% endblock %}

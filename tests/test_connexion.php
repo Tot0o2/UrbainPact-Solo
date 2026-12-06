@@ -6,33 +6,7 @@
  * Crée puis supprime un compte citoyen de test.
  */
 require_once __DIR__ . '/../include.php';
-
-$base = ($argv[1] ?? 'http://localhost:8000') . '/index.php';
-$cookies = tempnam(sys_get_temp_dir(), 'up');
-
-/** Envoie une requête en gardant les cookies ; renvoie [code HTTP, en-tête Location, corps]. */
-function req(string $url, ?array $post = null): array
-{
-    global $cookies;
-    $c = curl_init($url);
-    curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HEADER => true,
-        CURLOPT_COOKIEJAR => $cookies, CURLOPT_COOKIEFILE => $cookies]);
-    if ($post !== null) {
-        curl_setopt($c, CURLOPT_POSTFIELDS, http_build_query($post));
-    }
-    $rep = curl_exec($c);
-    $taille = curl_getinfo($c, CURLINFO_HEADER_SIZE);
-    preg_match('/^Location: (.*)$/mi', substr($rep, 0, $taille), $m);
-    return [curl_getinfo($c, CURLINFO_RESPONSE_CODE), trim($m[1] ?? ''), substr($rep, $taille)];
-}
-
-/** @return string le jeton CSRF lu dans le formulaire de connexion */
-function jeton(): string
-{
-    global $base;
-    preg_match('/name="csrf" value="([0-9a-f]+)"/', req("$base?controleur=utilisateur&methode=connexion")[2], $m);
-    return $m[1];
-}
+require_once __DIR__ . '/http.php';
 
 $lister = "$base?controleur=utilisateur&methode=lister";
 $connexion = "$base?controleur=utilisateur&methode=connexion";

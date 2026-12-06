@@ -12,7 +12,8 @@ class Validator
     /**
      * @param array $regles règles par champ, par exemple
      * ['email' => ['obligatoire' => true, 'longueur_max' => 180, 'format' => FILTER_VALIDATE_EMAIL]].
-     * Règles possibles : obligatoire, longueur_min, longueur_max, format (expression régulière ou FILTER_VALIDATE_EMAIL).
+     * Règles possibles : obligatoire, longueur_min, longueur_max, format (expression régulière ou FILTER_VALIDATE_EMAIL),
+     * valeur_min et valeur_max (nombres ; à placer après un format qui garantit un nombre).
      */
     public function __construct(private array $regles) {}
 
@@ -51,6 +52,8 @@ class Validator
                 'longueur_max' => mb_strlen($valeur) > $parametre ? "$parametre caractères au maximum." : null,
                 'format' => ($parametre === FILTER_VALIDATE_EMAIL ? filter_var($valeur, FILTER_VALIDATE_EMAIL) === false
                     : !preg_match($parametre, $valeur)) ? 'Format invalide.' : null,
+                'valeur_min' => (float) $valeur < $parametre ? "Au moins $parametre." : null,
+                'valeur_max' => (float) $valeur > $parametre ? "$parametre au maximum." : null,
                 default => null,
             };
             if ($erreur !== null) {

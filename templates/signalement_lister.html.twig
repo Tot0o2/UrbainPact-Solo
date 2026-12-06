@@ -1,0 +1,33 @@
+{% extends 'base_template.html.twig' %}
+
+{% block titre %}Signalements · {{ nomApp }}{% endblock %}
+
+{% block contenu %}
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h1 class="h3 mb-0">Signalements</h1>
+        {% if utilisateur and utilisateur.role == 'citoyen' %}
+            <a href="index.php?controleur=signalement&amp;methode=creer" class="btn btn-primary">Nouveau signalement</a>
+        {% endif %}
+    </div>
+    {% set statuts = constant('Signalement::STATUTS') %}
+    <div class="table-responsive">
+        <table class="table table-striped align-middle datatable" data-order='[[4, "desc"]]'>
+            <thead><tr><th>Titre</th><th>Catégorie</th><th>Statut</th><th>Votes</th><th>Date</th></tr></thead>
+            <tbody>
+            {% for s in signalements %}
+                <tr>
+                    <td>
+                        <a href="index.php?controleur=signalement&amp;methode=afficher&amp;id={{ s.id }}">{{ s.titre }}</a>
+                        {% if not s.approuve %}<span class="badge text-bg-warning ms-1">En attente</span>{% endif %}
+                    </td>
+                    <td>{{ s.categorie.libelle }}</td>
+                    <td>{{ statuts[s.statut] }}</td>
+                    <td>{{ s.nbVotes }}</td>
+                    {# data-order : tri par la date brute, pas par le texte affiché #}
+                    <td data-order="{{ s.dateCreation }}">{{ s.dateCreation|date('d/m/Y') }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

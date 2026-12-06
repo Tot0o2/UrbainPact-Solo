@@ -1,0 +1,81 @@
+<?php
+/**
+ * @file signalement.dao.php
+ * @brief Accès à la table signalement, avec sa catégorie et son auteur.
+ */
+class SignalementDao
+{
+    private const SELECT = "SELECT s.id, s.titre, s.description, s.latitude, s.longitude, s.statut, s.nb_votes,
+            s.approuve, s.date_creation, s.date_resolution, s.utilisateur_id, s.categorie_id,
+            c.libelle, CONCAT(u.prenom, ' ', u.nom) AS auteur
+        FROM signalement s
+        JOIN categorie c ON c.id = s.categorie_id
+        JOIN utilisateur u ON u.id = s.utilisateur_id";
+    private PDO $pdo;
+
+    /** @param PDO|null $pdo connexion, par défaut celle du Singleton Bd */
+    public function __construct(?PDO $pdo = null)
+    {
+        $this->pdo = $pdo ?? Bd::getInstance()->getConnexion();
+    }
+
+    /**
+     * @param bool $tous true pour tous les signalements (direction, agents)
+     * @param int|null $utilisateurId sinon : les approuvés, plus ceux de cet auteur s'il est donné
+     * @return Signalement[] du plus récent au plus ancien
+     */
+    public function findAll(bool $tous, ?int $utilisateurId = null): array
+    {
+        $req = $this->pdo->prepare(self::SELECT . ($tous ? '' : ' WHERE s.approuve OR s.utilisateur_id = :uid')
+            . ' ORDER BY s.date_creation DESC, s.id DESC');
+        $req->execute($tous ? [] : ['uid' => $utilisateurId ?? 0]);
+        return array_map([$this, 'hydrate'], $req->fetchAll());
+    }
+
+    /** @return Signalement|null le signalement, ou null si l'id n'existe pas */
+    public function findById(int $id): ?Signalement
+    {
+        $req = $this->pdo->prepare(self::SELECT . ' WHERE s.id = :id');
+        $req->execute(['id' => $id]);
+        $ligne = $req->fetch();
+        return $ligne ? $this->hydrate($ligne) : null;
+    }
+
+    /** Enregistre un nouveau signalement (non traité, non approuvé) et lui donne son id. */
+    public function insert(Signalement $s): void
+    {
+        $req = $this->pdo->prepare('INSERT INTO signalement (titre, description, latitude, longitude, categorie_id, utilisateur_id)
+            VALUES (:titre, :description, :lat, :lon, :cat, :uid)');
+        $req->execute($this->champsModifiables($s) + ['uid' => $s->getUtilisateurId()]);
+        $s->setId((int) $this->pdo->lastInsertId());
+    }
+
+    /** Met à jour les champs du formulaire ; le statut et les votes ne changent pas ici. */
+    public function update(Signalement $s): void
+    {
+        $req = $this->pdo->prepare('UPDATE signalement SET titre = :titre, description = :description,
+            latitude = :lat, longitude = :lon, categorie_id = :cat, approuve = :approuve WHERE id = :id');
+        $req->execute($this->champsModifiables($s) + ['approuve' => (int) $s->isApprouve(), 'id' => $s->getId()]);
+    }
+
+    /** Supprime le signalement ; ses votes, photos et missions partent avec (ON DELETE CASCADE). */
+    public function delete(int $id): void
+    {
+        $this->pdo->prepare('DELETE FROM signalement WHERE id = :id')->execute(['id' => $id]);
+    }
+
+    /** @return array paramètres communs à insert() et update() */
+    private function champsModifiables(Signalement $s): array
+    {
+        return ['titre' => $s->getTitre(), 'description' => $s->getDescription(), 'lat' => $s->getLatitude(),
+            'lon' => $s->getLongitude(), 'cat' => $s->getCategorie()->getId()];
+    }
+
+    /** Transforme une ligne (signalement + catégorie + auteur) en objet Signalement. */
+    private function hydrate(array $l): Signalement
+    {
+        return new Signalement((int) $l['id'], $l['titre'], $l['description'], $l['latitude'], $l['longitude'],
+            new Categorie((int) $l['categorie_id'], $l['libelle']), (int) $l['utilisateur_id'], $l['statut'],
+            (int) $l['nb_votes'], (bool) $l['approuve'], $l['date_creation'], $l['date_resolution'], $l['auteur']);
+    }
+}

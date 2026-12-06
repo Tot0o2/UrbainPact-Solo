@@ -18,6 +18,7 @@
             <div class="collapse navbar-collapse" id="menu">
                 <ul class="navbar-nav ms-auto">
                     <li class="nav-item"><a class="nav-link" href="index.php">Accueil</a></li>
+                    <li class="nav-item"><a class="nav-link" href="index.php?controleur=signalement&amp;methode=lister">Signalements</a></li>
                     {% block menu %}{% endblock %}
                     {% if utilisateur %}
                         {% if utilisateur.role == 'direction' %}
