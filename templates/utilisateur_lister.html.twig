@@ -1,0 +1,17 @@
+{% extends 'base_template.html.twig' %}
+
+{% block titre %}Utilisateurs · {{ nomApp }}{% endblock %}
+
+{% block contenu %}
+    <h1 class="h3 mb-3">Utilisateurs</h1>
+    <div class="table-responsive">
+        <table class="table table-striped datatable">
+            <thead><tr><th>Nom</th><th>Prénom</th><th>Email</th><th>Ville</th><th>Rôle</th></tr></thead>
+            <tbody>
+            {% for u in utilisateurs %}
+                <tr><td>{{ u.nom }}</td><td>{{ u.prenom }}</td><td>{{ u.email }}</td><td>{{ u.ville }}</td><td>{{ u.role|capitalize }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

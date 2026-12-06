@@ -19,3 +19,10 @@ $twig = new \Twig\Environment($loader, [
     'cache' => false,
 ]);
 $twig->addGlobal('nomApp', CONFIG['app']['nom']);
+
+// Session : cookie inaccessible au JavaScript et non envoyé par les sites tiers (anti-CSRF)
+session_start(['cookie_httponly' => true, 'cookie_samesite' => 'Lax']);
+// Jeton anti-CSRF, un par session, à mettre dans chaque formulaire POST
+$_SESSION['csrf'] ??= bin2hex(random_bytes(32));
+$twig->addGlobal('csrf', $_SESSION['csrf']);
+$twig->addGlobal('utilisateur', $_SESSION['utilisateur'] ?? null);
