@@ -1,10 +1,13 @@
 {% extends 'base_template.html.twig' %}
 
 {% set titrePage = s.id ? 'Modifier le signalement' : 'Nouveau signalement' %}
+{% import 'macros.html.twig' as f %}
+{% block styles %}{{ f.leaflet_css() }}{% endblock %}
+{% block scripts %}{{ f.leaflet_js() }}{% endblock %}
+
 {% block titre %}{{ titrePage }} · {{ nomApp }}{% endblock %}
 
 {% block contenu %}
-    {% import 'macros.html.twig' as f %}
     <div class="row justify-content-center">
         <div class="col-md-10 col-lg-8">
             <h1 class="h3 mb-3">{{ titrePage }}</h1>
@@ -38,6 +41,9 @@
                     <div id="categorie_id-aide" class="form-text">Elle oriente le signalement vers le bon service.</div>
                 </div>
 
+                <p class="form-label mb-1">Position</p>
+                <div class="carte-position mb-2 rounded border" role="region" aria-label="Carte : cliquez pour placer le signalement"></div>
+                <p class="form-text mt-0">Cliquez sur la carte pour remplir la latitude et la longitude, ou saisissez-les.</p>
                 <div class="row">
                     <div class="col-sm-6">{{ f.champ('latitude', 'Latitude', 'number', s.latitude, erreurs,
                         {min: -90, max: 90, step: '0.000001', placeholder: '43.490200',

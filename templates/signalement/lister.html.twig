@@ -1,5 +1,9 @@
 {% extends 'base_template.html.twig' %}
 
+{% import 'macros.html.twig' as f %}
+{% block styles %}{{ f.leaflet_css() }}{% endblock %}
+{% block scripts %}{{ f.leaflet_js() }}{% endblock %}
+
 {% block titre %}Signalements · {{ nomApp }}{% endblock %}
 
 {% block contenu %}
@@ -9,6 +13,9 @@
             <a href="index.php?controleur=signalement&amp;methode=creer" class="btn btn-primary">Nouveau signalement</a>
         {% endif %}
     </div>
+    {# Les points de la carte sont les signalements de la liste, donc les mêmes droits ; Twig échappe le JSON dans l'attribut #}
+    <div class="carte-signalements mb-4 rounded border" role="region" aria-label="Carte des signalements"
+         data-points="{{ signalements|map(s => {id: s.id, titre: s.titre, categorie: s.categorie.libelle, lat: s.latitude, lon: s.longitude})|json_encode }}"></div>
     {% set statuts = constant('Signalement::STATUTS') %}
     <div class="table-responsive">
         <table class="table table-striped align-middle datatable" data-order='[[4, "desc"]]'>
