@@ -1,0 +1,21 @@
+<?php
+/**
+ * @file include.php
+ * @brief Fichier commun : autoload Composer, configuration et initialisation de Twig.
+ */
+
+require_once __DIR__ . '/vendor/autoload.php';
+
+$fichierConfig = __DIR__ . '/config/config.json';
+if (!file_exists($fichierConfig)) {
+    die('Fichier config/config.json manquant : copiez config/config.example.json et remplissez-le.');
+}
+define('CONFIG', json_decode(file_get_contents($fichierConfig), true, 512, JSON_THROW_ON_ERROR));
+
+$loader = new \Twig\Loader\FilesystemLoader(__DIR__ . '/templates');
+$twig = new \Twig\Environment($loader, [
+    'debug' => CONFIG['app']['debug'],
+    // shortcut: pas de cache Twig, à activer (dossier cache/) pour la mise en production sur Lakartxela
+    'cache' => false,
+]);
+$twig->addGlobal('nomApp', CONFIG['app']['nom']);

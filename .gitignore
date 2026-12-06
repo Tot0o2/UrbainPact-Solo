@@ -1,0 +1,7 @@
+# Accès BDD : seul config.example.json est versionné
+config/config.json
+vendor/
+node_modules/
+cache/
+*.log
+docs/html/

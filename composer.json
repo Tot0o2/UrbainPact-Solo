@@ -1,0 +1,12 @@
+{
+    "name": "tot0o2/urbainpact",
+    "description": "UrbainPact : signalement citoyen de problèmes urbains",
+    "type": "project",
+    "require": {
+        "php": ">=8.1",
+        "twig/twig": "^3.0"
+    },
+    "autoload": {
+        "classmap": ["classes/"]
+    }
+}
