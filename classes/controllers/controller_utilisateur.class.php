@@ -20,7 +20,7 @@ class ControllerUtilisateur extends Controller
             // même message dans les deux cas pour ne pas révéler quels emails sont inscrits
             $erreur = 'Email ou mot de passe incorrect.';
         }
-        echo $this->twig->render('connexion.html.twig', ['email' => $email, 'erreur' => $erreur]);
+        echo $this->twig->render('utilisateur/connexion.html.twig', ['email' => $email, 'erreur' => $erreur]);
     }
 
     /** Déconnecte l'utilisateur (POST uniquement, avec jeton anti-CSRF). */
@@ -55,14 +55,14 @@ class ControllerUtilisateur extends Controller
                 $this->connecter($u);
             }
         }
-        echo $this->twig->render('inscription.html.twig', ['donnees' => $donnees, 'erreurs' => $erreurs]);
+        echo $this->twig->render('utilisateur/inscription.html.twig', ['donnees' => $donnees, 'erreurs' => $erreurs]);
     }
 
     /** Liste des utilisateurs, réservée à la direction. */
     public function lister(): void
     {
         $this->exigerRole('direction');
-        echo $this->twig->render('utilisateur_lister.html.twig', ['utilisateurs' => (new UtilisateurDao())->findAll()]);
+        echo $this->twig->render('utilisateur/lister.html.twig', ['utilisateurs' => (new UtilisateurDao())->findAll()]);
     }
 
     /** Lettres (accentuées comprises), espaces, tirets et apostrophes : même motif que l'attribut pattern des vues. */

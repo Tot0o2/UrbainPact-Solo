@@ -15,7 +15,7 @@ class ControllerSignalement extends Controller
     {
         $u = $_SESSION['utilisateur'] ?? null;
         $signalements = (new SignalementDao())->findAll($u && $u['role'] !== 'citoyen', $u['id'] ?? null);
-        echo $this->twig->render('signalement_lister.html.twig', ['signalements' => $signalements]);
+        echo $this->twig->render('signalement/lister.html.twig', ['signalements' => $signalements]);
     }
 
     /** Détail d'un signalement. */
@@ -23,7 +23,7 @@ class ControllerSignalement extends Controller
     {
         $s = $this->chargerVisible();
         $u = $_SESSION['utilisateur'] ?? null;
-        echo $this->twig->render('signalement_afficher.html.twig', [
+        echo $this->twig->render('signalement/afficher.html.twig', [
             's' => $s, 'modifiable' => $u && $this->peutModifier($u, $s),
         ]);
     }
@@ -120,7 +120,7 @@ class ControllerSignalement extends Controller
     /** Affiche le formulaire de création ou de modification. */
     private function afficherFormulaire(Signalement $s, array $erreurs, bool $moderation): void
     {
-        echo $this->twig->render('signalement_formulaire.html.twig', [
+        echo $this->twig->render('signalement/formulaire.html.twig', [
             's' => $s, 'erreurs' => $erreurs, 'moderation' => $moderation,
             'categories' => (new CategorieDao())->findAll(),
         ]);
