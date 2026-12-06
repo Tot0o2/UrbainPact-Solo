@@ -1,0 +1,63 @@
+{% extends 'base_template.html.twig' %}
+
+{% set titrePage = e.id ? 'Modifier l’équipe' : 'Nouvelle équipe' %}
+{% import 'macros.html.twig' as f %}
+
+{% block titre %}{{ titrePage }} · {{ nomApp }}{% endblock %}
+
+{% block contenu %}
+    <div class="row justify-content-center">
+        <div class="col-md-10 col-lg-8">
+            <h1 class="h3 mb-3">{{ titrePage }}</h1>
+            <form method="post" action="index.php?controleur=equipe&amp;methode={{ e.id ? 'modifier&amp;id=' ~ e.id : 'creer' }}">
+                <input type="hidden" name="csrf" value="{{ csrf }}">
+                {{ f.champ('nom', 'Nom', 'text', e.nom, erreurs,
+                    {minlength: 3, maxlength: 100, placeholder: 'Équipe Voirie Sud', title: 'Nom unique de 3 à 100 caractères.'},
+                    'Nom unique de l’équipe (3 à 100 caractères).') }}
+                {{ f.champ('service', 'Service', 'text', e.service, erreurs,
+                    {minlength: 2, maxlength: 100, placeholder: 'Voirie', title: 'Service municipal, 2 à 100 caractères.'},
+                    'Service municipal dont dépend l’équipe (2 à 100 caractères).') }}
+
+                {# Relation N-N : les catégories que l'équipe sait traiter (table competence) #}
+                <div class="mb-3">
+                    <label for="categories" class="form-label">Compétences</label>
+                    <select multiple class="form-select{{ erreurs.categories is defined ? ' is-invalid' }}" id="categories" name="categories[]"
+                            size="{{ categories|length }}" required aria-describedby="categories-aide"
+                            title="Choisissez au moins une catégorie que l’équipe sait traiter.">
+                        {% for c in categories %}
+                            <option value="{{ c.id }}"{{ c.id in categoriesChoisies ? ' selected' }}>{{ c.libelle }}</option>
+                        {% endfor %}
+                    </select>
+                    {% if erreurs.categories is defined %}<div class="invalid-feedback">{{ erreurs.categories }}</div>{% endif %}
+                    <div id="categories-aide" class="form-text">Catégories de signalements que l’équipe peut traiter. Ctrl+clic (Cmd+clic sur Mac) pour en choisir plusieurs.</div>
+                </div>
+
+                {# Relation 1-N : un agent appartient à une seule équipe (table agent) #}
+                <fieldset class="mb-3" aria-describedby="agents-aide">
+                    <legend class="form-label fs-6">Agents</legend>
+                    {% for a in agents %}
+                        <div class="form-check">
+                            <input class="form-check-input{{ erreurs.agents is defined ? ' is-invalid' }}" type="checkbox" name="agents[]"
+                                   id="agent-{{ a.id }}" value="{{ a.id }}"{{ a.id in agentsChoisis ? ' checked' }}>
+                            <label class="form-check-label" for="agent-{{ a.id }}">
+                                {{ a.prenom }} {{ a.nom }}
+                                {% if equipesDesAgents[a.id] is defined and a.id not in agentsChoisis %}
+                                    <span class="text-body-secondary">(actuellement : {{ equipesDesAgents[a.id] }})</span>
+                                {% endif %}
+                            </label>
+                        </div>
+                    {% else %}
+                        <p class="text-body-secondary">Aucun utilisateur n’a le rôle agent.</p>
+                    {% endfor %}
+                    {% if erreurs.agents is defined %}<div class="invalid-feedback d-block">{{ erreurs.agents }}</div>{% endif %}
+                    <div id="agents-aide" class="form-text">Un agent n’a qu’une équipe : le cocher le retire de son équipe actuelle. Un agent décoché reste sans équipe.</div>
+                </fieldset>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">{{ e.id ? 'Enregistrer' : 'Créer' }}</button>
+                    <a href="index.php?controleur=equipe&amp;methode=lister" class="btn btn-outline-secondary">Annuler</a>
+                </div>
+            </form>
+        </div>
+    </div>
+{% endblock %}
