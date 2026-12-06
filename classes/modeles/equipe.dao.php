@@ -47,6 +47,15 @@ class EquipeDao
             ->fetchAll(PDO::FETCH_KEY_PAIR);
     }
 
+    /** @return int|null l'id de l'équipe de l'agent, ou null s'il n'est dans aucune équipe */
+    public function findIdByAgent(int $agentId): ?int
+    {
+        $req = $this->pdo->prepare('SELECT equipe_id FROM agent WHERE utilisateur_id = :id');
+        $req->execute(['id' => $agentId]);
+        $id = $req->fetchColumn();
+        return $id === false ? null : (int) $id;
+    }
+
     /** Enregistre une nouvelle équipe, ses compétences et ses agents, et lui donne son id. */
     public function insert(Equipe $e): void
     {

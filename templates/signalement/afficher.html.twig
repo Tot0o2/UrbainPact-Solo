@@ -54,9 +54,9 @@
                 {% if mission %}
                     <p class="mb-2">
                         Confiée à <strong>{{ mission.equipe.nom }}</strong> le {{ mission.dateAttribution|date('d/m/Y à H:i') }}
-                        <span class="badge text-bg-info">{{ constant('Mission::STATUTS')[mission.statut] }}</span>
+                        <span class="badge text-bg-info">{{ constant('Mission::STATUTS')[mission.statut] }}{% if mission.dateCloture %} le {{ mission.dateCloture|date('d/m/Y') }}{% endif %}</span>
                     </p>
-                    {% if direction %}
+                    {% if direction and mission.estActive() %}
                         <div class="d-flex gap-2">
                             <a href="index.php?controleur=mission&amp;methode=modifier&amp;id={{ mission.id }}" class="btn btn-sm btn-primary">Réattribuer</a>
                             <form method="post" action="index.php?controleur=mission&amp;methode=supprimer&amp;id={{ mission.id }}"

@@ -31,7 +31,7 @@ classes/
     controller_photo.class.php    ajout, affichage et suppression des photos d'un signalement
     controller_vote.class.php     vote +1 / -1 des citoyens
     controller_equipe.class.php   CRUD des équipes, leurs compétences et leurs agents (direction)
-    controller_mission.class.php  attribution des signalements aux équipes compétentes (direction)
+    controller_mission.class.php  attribution des signalements aux équipes (direction), suivi du statut (agents)
   modeles/
     bd.class.php                  connexion PDO (Singleton)
     utilisateur.class.php / utilisateur.dao.php   utilisateur et son DAO
@@ -46,7 +46,7 @@ templates/                 vues Twig, héritant de base_template.html.twig
   utilisateur/             connexion, inscription, lister
   signalement/             lister, afficher, formulaire
   equipe/                  lister, afficher, formulaire
-  mission/                 lister, formulaire
+  mission/                 lister, formulaire, mes_missions
 uploads/                   photos envoyées (accès direct interdit par uploads/.htaccess, non versionnées)
 config/config.example.json modèle de configuration (accès BDD)
 sql/schema.sql             création des tables et triggers
@@ -59,6 +59,7 @@ tests/test_photo.php       vérification de l'envoi des photos, de leurs contrô
 tests/test_vote.php        vérification du vote, du score, du tri par priorité et des droits
 tests/test_equipe.php      vérification du CRUD des équipes, des compétences, des agents et des droits
 tests/test_mission.php     vérification de l'attribution, de la réattribution, de l'annulation et des droits
+tests/test_suivi.php       vérification du suivi des missions par les agents, du statut du signalement et des droits
 tests/http.php             outils communs aux tests HTTP
 css/  js/                  styles et scripts (js/carte.js : cartes Leaflet)
 ```
@@ -166,6 +167,7 @@ classDiagram
         +findAll() Equipe[]
         +findById(int id) Equipe
         +findByCompetence(int categorieId) Equipe[]
+        +findIdByAgent(int agentId) int
         +nomPris(string nom, int saufId) bool
         +equipesDesAgents() array
         +insert(Equipe e)
@@ -186,6 +188,7 @@ classDiagram
     }
     class Mission {
         +STATUTS$
+        +SUIVANT$
         -int id
         -int signalementId
         -Equipe equipe
@@ -196,11 +199,15 @@ classDiagram
         -string titreSignalement
         -string categorie
         +estActive() bool
+        +statutSuivant() string
     }
     class MissionDao {
         +findAll() Mission[]
         +findById(int id) Mission
         +findActive(int signalementId) Mission
+        +findBySignalement(int signalementId) Mission
+        +findByEquipe(int equipeId) Mission[]
+        +changerStatut(Mission m, string ancien) bool
         +insert(Mission m) bool
         +update(Mission m)
         +delete(Mission m) bool
@@ -208,6 +215,8 @@ classDiagram
     }
     class ControllerMission {
         +lister()
+        +mesMissions()
+        +changerStatut()
         +creer()
         +modifier()
         +supprimer()
@@ -390,11 +399,16 @@ classDiagram
 | Attribuer | `creer&id=N` (N = signalement), bouton « Attribuer à une équipe » sur le détail | direction, si le signalement est approuvé et non traité (sinon 400) |
 | Réattribuer | `modifier&id=N` (N = mission) | direction, si la mission n'est pas clôturée (sinon 400) |
 | Annuler | `supprimer&id=N` (POST + CSRF) | direction, si la mission n'est pas clôturée (sinon 400) |
+| Mes missions (DataTables) | `mesMissions`, lien « Mes missions » du menu | agent : les missions de son équipe |
+| Changer le statut | `changerStatut&id=N` (POST + CSRF, champ `statut`) | agent de l'équipe de la mission (sinon 403), vers le statut suivant seulement (sinon 400) |
 
 - Relation 1-N : une mission est confiée à une équipe, choisie dans une liste déroulante (`select required`). Seules les équipes qui ont la compétence de la catégorie du signalement (`EquipeDao::findByCompetence()`) sont proposées ; le serveur refuse toute autre équipe (formulaire trafiqué, ou compétence retirée entre-temps). S'il n'y en a aucune, la page renvoie vers la gestion des équipes.
 - Statut : attribuer passe le signalement « en cours » (son auteur ne peut plus le modifier), annuler supprime la mission et le remet « non traité ». Les deux écritures se font dans une transaction. Réattribuer change l'équipe et remet la mission à « attribuée », datée du jour.
 - Un signalement n'a qu'une mission active : l'insertion ne passe que si le signalement est encore « non traité » (`UPDATE … WHERE statut = 'non_traite'` dans la transaction), ce qui bloque un double envoi.
-- Le détail d'un signalement montre l'équipe chargée de sa mission à tous ceux qui le voient ; les boutons sont réservés à la direction. Les missions clôturées restent dans la liste, sans actions. Le suivi par les agents (en cours, clôturée) viendra avec sa propre fonctionnalité.
+- Le détail d'un signalement montre l'équipe chargée de sa mission à tous ceux qui le voient ; les boutons sont réservés à la direction. Les missions clôturées restent dans la liste, sans actions.
+- Suivi par les agents : la page « Mes missions » liste les missions de l'équipe de l'agent, celles à faire d'abord. Un bouton fait passer chaque mission à l'étape suivante, sans retour ni saut (`Mission::SUIVANT`) : attribuée → en cours (« Commencer ») → clôturée (« Clôturer », avec confirmation). Le serveur valide le statut envoyé avec `Validator` puis vérifie que c'est bien le suivant (400 sinon), et qu'il vient d'un agent de l'équipe (403 sinon).
+- Clôturer date la mission et passe le signalement « résolu », daté aussi, dans une transaction. Le changement ne passe que si la mission est encore au statut lu (`UPDATE … WHERE statut = :ancien`) : un double clic, ou une mission réattribuée ou annulée entre-temps, est refusé (400).
+- Le citoyen suit son signalement : le détail montre l'équipe, le statut de la mission et sa date de clôture, et la liste marque ses signalements d'un badge « Le vôtre » à côté de leur statut.
 
 ### Ajouter une fonctionnalité
 
@@ -434,6 +448,8 @@ Vérifier les votes, site lancé avec `php -S localhost:8000` : `php -d zend.ass
 Vérifier les équipes, site lancé avec `php -S localhost:8000` : `php -d zend.assertions=1 tests/test_equipe.php` (affiche `OK`).
 
 Vérifier les missions, site lancé avec `php -S localhost:8000` : `php -d zend.assertions=1 tests/test_mission.php` (affiche `OK`).
+
+Vérifier le suivi des missions par les agents, même condition : `php -d zend.assertions=1 tests/test_suivi.php` (affiche `OK`).
 
 Vérifier les photos, site lancé avec `php -d upload_max_filesize=6M -d post_max_size=8M -S localhost:8000` : `php -d zend.assertions=1 tests/test_photo.php` (affiche `OK`).
 

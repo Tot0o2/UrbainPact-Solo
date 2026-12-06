@@ -1,0 +1,39 @@
+{% extends 'base_template.html.twig' %}
+
+{% block titre %}Mes missions · {{ nomApp }}{% endblock %}
+
+{% block contenu %}
+    <h1 class="h3 mb-3">Mes missions</h1>
+    {% if not equipe %}
+        <p class="alert alert-info">Vous n’êtes dans aucune équipe : la direction doit vous y ajouter pour que vous receviez des missions.</p>
+    {% else %}
+        <p class="text-body-secondary">Missions confiées à <strong>{{ equipe.nom }}</strong>. Passez chaque mission à l’étape suivante : attribuée, en cours, puis clôturée (le signalement devient alors résolu).</p>
+        {% set actions = {en_cours: 'Commencer', cloturee: 'Clôturer'} %}
+        <div class="table-responsive">
+            {# ordre de la requête : missions à faire d'abord #}
+            <table class="table table-striped align-middle datatable" data-order='[]'>
+                <thead><tr><th>Signalement</th><th>Catégorie</th><th>Attribuée le</th><th>Statut</th><th>Action</th></tr></thead>
+                <tbody>
+                {% for m in missions %}
+                    <tr>
+                        <td><a href="index.php?controleur=signalement&amp;methode=afficher&amp;id={{ m.signalementId }}">{{ m.titreSignalement }}</a></td>
+                        <td>{{ m.categorie }}</td>
+                        <td data-order="{{ m.dateAttribution }}">{{ m.dateAttribution|date('d/m/Y H:i') }}</td>
+                        <td>{{ constant('Mission::STATUTS')[m.statut] }}{% if m.dateCloture %} le {{ m.dateCloture|date('d/m/Y') }}{% endif %}</td>
+                        <td>
+                            {% set suivant = m.statutSuivant() %}
+                            {% if suivant %}
+                                <form method="post" action="index.php?controleur=mission&amp;methode=changerStatut&amp;id={{ m.id }}"
+                                      {% if suivant == 'cloturee' %}onsubmit="return confirm('Clôturer cette mission ? Le signalement sera marqué résolu, sans retour possible.');"{% endif %}>
+                                    <input type="hidden" name="csrf" value="{{ csrf }}">
+                                    <button type="submit" name="statut" value="{{ suivant }}" class="btn btn-sm btn-{{ suivant == 'cloturee' ? 'success' : 'primary' }}">{{ actions[suivant] }}</button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}
