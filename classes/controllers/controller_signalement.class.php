@@ -10,15 +10,46 @@
  */
 class ControllerSignalement extends Controller
 {
-    /** Liste des signalements visibles par l'utilisateur, en tableau DataTables. */
+    /** Règles des filtres de la liste (formulaire GET), tous facultatifs. */
+    private const REGLES_FILTRES = [
+        'categorie' => ['format' => '/^\d+$/'],
+        'statut' => ['format' => '/^(non_traite|en_cours|resolu)$/'],
+        'du' => ['format' => '/^\d{4}-\d{2}-\d{2}$/'],
+        'au' => ['format' => '/^\d{4}-\d{2}-\d{2}$/'],
+    ];
+
+    /**
+     * Liste des signalements visibles par l'utilisateur, en tableau DataTables et sur la carte,
+     * filtrée par catégorie, statut et période de création. Un filtre invalide est ignoré et signalé sous son champ.
+     */
     public function lister(): void
     {
+        $f = [];
+        foreach (array_keys(self::REGLES_FILTRES) as $champ) {
+            $f[$champ] = trim((string) ($this->get[$champ] ?? ''));
+        }
+        $validator = new Validator(self::REGLES_FILTRES);
+        $validator->valider($f);
+        $erreurs = $validator->getMessagesErreurs();
+        foreach (['du', 'au'] as $champ) {
+            // le format laisse passer 2026-02-31 : la date doit aussi exister
+            $date = DateTime::createFromFormat('!Y-m-d', $f[$champ]);
+            if ($f[$champ] !== '' && !isset($erreurs[$champ]) && (!$date || $date->format('Y-m-d') !== $f[$champ])) {
+                $erreurs[$champ] = "Cette date n'existe pas.";
+            }
+        }
+        if (!$erreurs && $f['du'] !== '' && $f['au'] !== '' && $f['du'] > $f['au']) {
+            $erreurs['au'] = 'La date de fin doit être après la date de début.';
+        }
+        $filtres = array_diff_key(array_filter($f, fn($v) => $v !== ''), $erreurs);
         $u = $_SESSION['utilisateur'] ?? null;
-        $signalements = (new SignalementDao())->findAll($u && $u['role'] !== 'citoyen', $u['id'] ?? null);
-        echo $this->twig->render('signalement/lister.html.twig', ['signalements' => $signalements]);
+        echo $this->twig->render('signalement/lister.html.twig', [
+            'signalements' => (new SignalementDao())->findAll($u && $u['role'] !== 'citoyen', $u['id'] ?? null, $filtres),
+            'categories' => (new CategorieDao())->findAll(), 'choix' => $f, 'erreurs' => $erreurs, 'filtre' => $filtres !== [],
+        ]);
     }
 
-    /** Détail d'un signalement, avec sa mission (en cours ou clôturée) et le vote de l'utilisateur connecté s'il en a un. */
+    /** Détail d'un signalement, avec sa mission (en cours ou clôturée), l'historique de ses statuts et le vote de l'utilisateur connecté s'il en a un. */
     public function afficher(): void
     {
         $s = $this->chargerVisible();
@@ -27,6 +58,7 @@ class ControllerSignalement extends Controller
             's' => $s, 'modifiable' => $s->estModifiablePar($u),
             'photos' => (new PhotoDao())->findBySignalement($s->getId()),
             'mission' => (new MissionDao())->findBySignalement($s->getId()),
+            'historique' => (new HistoriqueDao())->findBySignalement($s->getId()),
             'monVote' => $u ? (new VoteDao())->find($u['id'], $s->getId())?->getValeur() : null,
         ]);
     }

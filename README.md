@@ -41,6 +41,7 @@ classes/
     vote.class.php / vote.dao.php                 vote d'un citoyen sur un signalement et son DAO
     equipe.class.php / equipe.dao.php             équipe (avec ses compétences et ses agents) et son DAO
     mission.class.php / mission.dao.php           mission (signalement confié à une équipe) et son DAO
+    historique.class.php / historique.dao.php     changement de statut d'un signalement ou de sa mission, et son DAO
 templates/                 vues Twig, héritant de base_template.html.twig
   base_template.html.twig, macros.html.twig (champ de formulaire), accueil, erreur
   utilisateur/             connexion, inscription, lister
@@ -60,6 +61,7 @@ tests/test_vote.php        vérification du vote, du score, du tri par priorité
 tests/test_equipe.php      vérification du CRUD des équipes, des compétences, des agents et des droits
 tests/test_mission.php     vérification de l'attribution, de la réattribution, de l'annulation et des droits
 tests/test_suivi.php       vérification du suivi des missions par les agents, du statut du signalement et des droits
+tests/test_filtres_historique.php  vérification des filtres de la liste et de l'historique des statuts
 tests/http.php             outils communs aux tests HTTP
 css/  js/                  styles et scripts (js/carte.js : cartes Leaflet)
 ```
@@ -207,10 +209,11 @@ classDiagram
         +findActive(int signalementId) Mission
         +findBySignalement(int signalementId) Mission
         +findByEquipe(int equipeId) Mission[]
-        +changerStatut(Mission m, string ancien) bool
+        +changerStatut(Mission m, string ancien, int utilisateurId) bool
         +insert(Mission m) bool
         +update(Mission m)
-        +delete(Mission m) bool
+        +delete(Mission m, int utilisateurId) bool
+        -historiser(int signalementId, string objet, string statut, int utilisateurId)
         -transaction(callable f) bool
     }
     class ControllerMission {
@@ -225,8 +228,23 @@ classDiagram
         -chargerSignalement(int id) Signalement
         -chargerActive() Mission
     }
+    class Historique {
+        +OBJETS$
+        -int id
+        -int signalementId
+        -string objet
+        -string statut
+        -int utilisateurId
+        -string dateChangement
+        -string auteur
+        +getLibelle() string
+    }
+    class HistoriqueDao {
+        +findBySignalement(int signalementId) Historique[]
+        +insert(Historique h)
+    }
     class SignalementDao {
-        +findAll(bool tous, int utilisateurId) Signalement[]
+        +findAll(bool tous, int utilisateurId, array filtres) Signalement[]
         +findById(int id) Signalement
         +insert(Signalement s)
         +update(Signalement s)
@@ -275,6 +293,12 @@ classDiagram
     ControllerMission ..> EquipeDao
     ControllerMission ..> SignalementDao
     ControllerSignalement ..> MissionDao
+    ControllerSignalement ..> HistoriqueDao
+    MissionDao ..> HistoriqueDao
+    HistoriqueDao ..> Historique
+    HistoriqueDao ..> Bd
+    Historique "0..*" --> "1" Signalement : signalement
+    Historique "0..*" --> "1" Utilisateur : auteur
     MissionDao ..> Mission
     MissionDao ..> Bd
     Mission "0..*" --> "1" Signalement : signalement
@@ -410,6 +434,19 @@ classDiagram
 - Clôturer date la mission et passe le signalement « résolu », daté aussi, dans une transaction. Le changement ne passe que si la mission est encore au statut lu (`UPDATE … WHERE statut = :ancien`) : un double clic, ou une mission réattribuée ou annulée entre-temps, est refusé (400).
 - Le citoyen suit son signalement : le détail montre l'équipe, le statut de la mission et sa date de clôture, et la liste marque ses signalements d'un badge « Le vôtre » à côté de leur statut.
 
+### Filtres de la liste
+
+- La page `lister` a un formulaire en GET (l'URL filtrée peut se partager) : catégorie (liste remplie par `CategorieDao`), statut, et période de création (« à partir du », « jusqu'au », jours inclus). Tous les filtres sont facultatifs et se combinent.
+- Le serveur revalide chaque valeur avec `Validator` (formats : id numérique, statut connu, date `AAAA-MM-JJ`), vérifie que la date existe et que la fin suit le début. Une valeur refusée affiche son message sous le champ et le filtre est ignoré ; les autres restent appliqués.
+- `SignalementDao::findAll()` ajoute les conditions avec des paramètres nommés (requête préparée), en plus des règles de visibilité : un visiteur ne voit toujours que les signalements approuvés.
+- La carte affiche les points de la liste filtrée : mêmes filtres, mêmes droits.
+
+### Historique des statuts
+
+- Table `historique` : chaque changement de statut d'un signalement ou de sa mission, daté, avec son auteur (direction ou agent). `MissionDao` écrit les lignes dans la même transaction que le changement : attribuer (mission « attribuée » et signalement « en cours »), réattribuer (mission « attribuée »), commencer, clôturer (mission « clôturée » et signalement « résolu »), annuler (signalement « non traité »). Un changement refusé n'écrit rien.
+- Le détail d'un signalement affiche son historique, du plus ancien au plus récent, à tous ceux qui le voient ; le nom de l'auteur n'est montré qu'aux agents et à la direction.
+- Base existante : la table est nouvelle, il faut réimporter `sql/schema.sql` puis `sql/donnees_test.sql` (voir Installation).
+
 ### Ajouter une fonctionnalité
 
 Pour une entité `xxx` :
@@ -450,6 +487,8 @@ Vérifier les équipes, site lancé avec `php -S localhost:8000` : `php -d zend.
 Vérifier les missions, site lancé avec `php -S localhost:8000` : `php -d zend.assertions=1 tests/test_mission.php` (affiche `OK`).
 
 Vérifier le suivi des missions par les agents, même condition : `php -d zend.assertions=1 tests/test_suivi.php` (affiche `OK`).
+
+Vérifier les filtres et l'historique, même condition : `php -d zend.assertions=1 tests/test_filtres_historique.php` (affiche `OK`).
 
 Vérifier les photos, site lancé avec `php -d upload_max_filesize=6M -d post_max_size=8M -S localhost:8000` : `php -d zend.assertions=1 tests/test_photo.php` (affiche `OK`).
 

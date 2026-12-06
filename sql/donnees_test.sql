@@ -39,3 +39,14 @@ INSERT INTO vote (valeur, utilisateur_id, signalement_id) VALUES
 INSERT INTO mission (statut, date_cloture, signalement_id, equipe_id, utilisateur_id) VALUES
   ('en_cours', NULL, 1, 1, 1),
   ('cloturee', NOW(), 4, 1, 1);
+
+-- le passé des deux missions ci-dessus, dans l'ordre
+INSERT INTO historique (objet, statut, date_changement, signalement_id, utilisateur_id) VALUES
+  ('mission', 'attribuee', NOW() - INTERVAL 5 DAY, 4, 1),
+  ('signalement', 'en_cours', NOW() - INTERVAL 5 DAY, 4, 1),
+  ('mission', 'en_cours', NOW() - INTERVAL 4 DAY, 4, 2),
+  ('mission', 'cloturee', NOW(), 4, 2),
+  ('signalement', 'resolu', NOW(), 4, 2),
+  ('mission', 'attribuee', NOW() - INTERVAL 2 DAY, 1, 1),
+  ('signalement', 'en_cours', NOW() - INTERVAL 2 DAY, 1, 1),
+  ('mission', 'en_cours', NOW() - INTERVAL 1 DAY, 1, 2);

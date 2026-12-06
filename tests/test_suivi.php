@@ -83,7 +83,7 @@ deconnecter();
 // DAO : un changement depuis un statut périmé (deux onglets) n'écrit rien
 $mission = $dao->findById($id);
 $mission->setStatut('en_cours');
-assert(!$dao->changerStatut($mission, 'attribuee') && $dao->findById($id)->getStatut() === 'en_cours');
+assert(!$dao->changerStatut($mission, 'attribuee', 2) && $dao->findById($id)->getStatut() === 'en_cours');
 
 // remise en état
 $pdo->exec("DELETE FROM mission WHERE id = $id");
