@@ -37,7 +37,7 @@ foreach (['hugo.garcia@exemple.fr', 'agent.voirie@urbainpact.fr'] as $email) {
 connecter('direction@urbainpact.fr');
 [$code, , $corps] = req("{$m}lister");
 assert($code === 200 && str_contains($corps, 'Nid-de-poule') && str_contains($corps, 'Clôturée'));
-assert(str_contains($corps, 'controleur=mission&amp;methode=lister">Missions') && substr_count($corps, '>Réattribuer<') === 1);
+assert(str_contains($corps, 'controleur=mission&amp;methode=lister"><i class="bi bi-clipboard-check me-1" aria-hidden="true"></i>Missions') && substr_count($corps, '>Réattribuer<') === 1);
 
 // seul un signalement approuvé et non traité s'attribue
 assert(req("{$m}creer&id=5")[0] === 400 && req("{$m}creer&id=1")[0] === 400 && req("{$m}creer&id=4")[0] === 400);

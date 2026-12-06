@@ -7,6 +7,7 @@
 {% block contenu %}
     <div class="row justify-content-center">
         <div class="col-md-10 col-lg-8">
+            <div class="card shadow-sm"><div class="card-body p-4">
             <h1 class="h3 mb-3">{{ titrePage }}</h1>
             <p>
                 <a href="index.php?controleur=signalement&amp;methode=afficher&amp;id={{ s.id }}">{{ s.titre }}</a>
@@ -42,6 +43,7 @@
                     </div>
                 </form>
             {% endif %}
+            </div></div>
         </div>
     </div>
 {% endblock %}

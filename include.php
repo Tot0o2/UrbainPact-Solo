@@ -23,6 +23,8 @@ $twig = new \Twig\Environment($loader, [
     'cache' => false,
 ]);
 $twig->addGlobal('nomApp', CONFIG['app']['nom']);
+// contrôleur demandé, pour surligner la rubrique courante du menu (simple comparaison, jamais affiché)
+$twig->addGlobal('rubrique', $_GET['controleur'] ?? 'accueil');
 
 // Le site ne peut pas être affiché dans une iframe d'un autre site (anti-clickjacking)
 header('X-Frame-Options: DENY');

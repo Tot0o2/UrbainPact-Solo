@@ -2,8 +2,10 @@
 
 {% block titre %}Missions · {{ nomApp }}{% endblock %}
 
+{% import 'macros.html.twig' as f %}
+
 {% block contenu %}
-    <h1 class="h3 mb-3">Missions</h1>
+    <h1 class="h3 mb-3"><i class="bi bi-clipboard-check me-2" aria-hidden="true"></i>Missions</h1>
     <p class="text-body-secondary">Pour attribuer un signalement, ouvrez-le depuis la <a href="index.php?controleur=signalement&amp;methode=lister">liste des signalements</a>.</p>
     <div class="table-responsive">
         {# ordre initial : date d'attribution décroissante, comme la requête #}
@@ -13,10 +15,10 @@
             {% for m in missions %}
                 <tr>
                     <td><a href="index.php?controleur=signalement&amp;methode=afficher&amp;id={{ m.signalementId }}">{{ m.titreSignalement }}</a></td>
-                    <td>{{ m.categorie }}</td>
+                    <td>{{ f.categorie(m.categorie) }}</td>
                     <td><a href="index.php?controleur=equipe&amp;methode=afficher&amp;id={{ m.equipe.id }}">{{ m.equipe.nom }}</a></td>
                     <td data-order="{{ m.dateAttribution }}">{{ m.dateAttribution|date('d/m/Y H:i') }}</td>
-                    <td>{{ constant('Mission::STATUTS')[m.statut] }}{% if m.dateCloture %} le {{ m.dateCloture|date('d/m/Y') }}{% endif %}</td>
+                    <td>{{ f.statut(m.statut, constant('Mission::STATUTS'), m.dateCloture ? ' le ' ~ m.dateCloture|date('d/m/Y')) }}</td>
                     <td class="text-nowrap">
                         {% if m.estActive() %}
                             <a href="index.php?controleur=mission&amp;methode=modifier&amp;id={{ m.id }}" class="btn btn-sm btn-primary">Réattribuer</a>

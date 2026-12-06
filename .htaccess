@@ -1,4 +1,4 @@
-# Apache (XAMPP, Lakartxela) : seuls index.php, css/, js/ et docs/ sont utiles au navigateur.
+# Apache (XAMPP, Lakartxela) : seuls index.php, css/, js/, img/ et docs/ sont utiles au navigateur.
 # Le reste ne doit jamais être servi : historique git, scripts SQL, tests (ils modifient la base !),
 # dépendances, templates et fichiers du projet. config/ et uploads/ ont leur propre .htaccess.
 <If "%{REQUEST_URI} =~ m#/(\.git|sql|tests|vendor|templates|classes)(/|$)#">

@@ -39,7 +39,7 @@ deconnecter();
 
 connecter('agent.voirie@urbainpact.fr');
 [$code, , $corps] = req("{$m}mesMissions");
-assert($code === 200 && str_contains($corps, 'methode=mesMissions">Mes missions') && str_contains($corps, 'Nid-de-poule'));
+assert($code === 200 && str_contains($corps, 'methode=mesMissions"><i class="bi bi-clipboard-check me-1" aria-hidden="true"></i>Mes missions') && str_contains($corps, 'Nid-de-poule'));
 assert(str_contains($corps, 'Banc cassé') && substr_count($corps, 'name="statut" value="cloturee"') === 1); // la clôturée n'a pas de bouton
 
 // GET ignoré, sans jeton refusé, statut invalide ou pas le suivant refusé, mission inexistante ou clôturée
