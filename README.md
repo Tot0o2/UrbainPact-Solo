@@ -20,17 +20,22 @@ MVC simplifié avec un point d'entrée unique : `index.php?controleur=xxx&method
 index.php                  point d'entrée unique
 include.php                autoload Composer, config, Twig
 classes/
-  controller.class.php          classe mère des contrôleurs
-  controller_factory.class.php  instancie le contrôleur demandé
-  controller_accueil.class.php  page d'accueil
-  controller_utilisateur.class.php  connexion, déconnexion, inscription, liste (direction)
-  controller_signalement.class.php  CRUD des signalements selon le rôle
   validator.class.php           validation serveur d'un formulaire par tableau de règles
-  bd.class.php                  connexion PDO (Singleton)
-  utilisateur.class.php / utilisateur.dao.php   utilisateur et son DAO
-  categorie.class.php / categorie.dao.php       catégorie et son DAO
-  signalement.class.php / signalement.dao.php   signalement (avec sa catégorie) et son DAO
-templates/                 vues Twig, héritant de base_template.html.twig (macros.html.twig : champ de formulaire)
+  controllers/
+    controller.class.php          classe mère des contrôleurs
+    controller_factory.class.php  instancie le contrôleur demandé
+    controller_accueil.class.php  page d'accueil
+    controller_utilisateur.class.php  connexion, déconnexion, inscription, liste (direction)
+    controller_signalement.class.php  CRUD des signalements selon le rôle
+  modeles/
+    bd.class.php                  connexion PDO (Singleton)
+    utilisateur.class.php / utilisateur.dao.php   utilisateur et son DAO
+    categorie.class.php / categorie.dao.php       catégorie et son DAO
+    signalement.class.php / signalement.dao.php   signalement (avec sa catégorie) et son DAO
+templates/                 vues Twig, héritant de base_template.html.twig
+  base_template.html.twig, macros.html.twig (champ de formulaire), accueil, erreur
+  utilisateur/             connexion, inscription, lister
+  signalement/             lister, afficher, formulaire
 config/config.example.json modèle de configuration (accès BDD)
 sql/schema.sql             création des tables et triggers
 sql/donnees_test.sql       jeu de données de test
@@ -174,10 +179,10 @@ classDiagram
 
 Pour une entité `xxx` :
 
-1. `classes/xxx.class.php` : la classe métier.
-2. `classes/xxx.dao.php` : la classe `XxxDao` qui fait les requêtes avec `Bd::getInstance()->getConnexion()`.
-3. `classes/controller_xxx.class.php` : la classe `ControllerXxx extends Controller` et ses méthodes (`lister`, `afficher`…).
-4. `templates/xxx_*.html.twig` : les vues.
+1. `classes/modeles/xxx.class.php` : la classe métier.
+2. `classes/modeles/xxx.dao.php` : la classe `XxxDao` qui fait les requêtes avec `Bd::getInstance()->getConnexion()`.
+3. `classes/controllers/controller_xxx.class.php` : la classe `ControllerXxx extends Controller` et ses méthodes (`lister`, `afficher`…).
+4. `templates/xxx/*.html.twig` : les vues (ex. `templates/xxx/lister.html.twig`, rendue avec `'xxx/lister.html.twig'`).
 5. `composer dump-autoload` pour que les nouvelles classes soient trouvées.
 
 La page est alors accessible via `index.php?controleur=xxx&methode=lister`.
