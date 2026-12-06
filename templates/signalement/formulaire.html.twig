@@ -60,6 +60,8 @@
                         <input class="form-check-input" type="checkbox" id="approuve" name="approuve" value="1"{{ s.approuve ? ' checked' }}>
                         <label class="form-check-label" for="approuve">Approuvé : visible par tous les visiteurs</label>
                     </div>
+                {% elseif s.approuve %}
+                    <p class="form-text mb-3">Après modification, votre signalement repasse en attente d'approbation par la mairie.</p>
                 {% endif %}
 
                 <div class="d-flex gap-2">
