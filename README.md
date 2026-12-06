@@ -29,12 +29,14 @@ classes/
     controller_utilisateur.class.php  connexion, déconnexion, inscription, liste (direction)
     controller_signalement.class.php  CRUD des signalements selon le rôle
     controller_photo.class.php    ajout, affichage et suppression des photos d'un signalement
+    controller_vote.class.php     vote +1 / -1 des citoyens
   modeles/
     bd.class.php                  connexion PDO (Singleton)
     utilisateur.class.php / utilisateur.dao.php   utilisateur et son DAO
     categorie.class.php / categorie.dao.php       catégorie et son DAO
     signalement.class.php / signalement.dao.php   signalement (avec sa catégorie) et son DAO
     photo.class.php / photo.dao.php               photo d'un signalement et son DAO
+    vote.class.php / vote.dao.php                 vote d'un citoyen sur un signalement et son DAO
 templates/                 vues Twig, héritant de base_template.html.twig
   base_template.html.twig, macros.html.twig (champ de formulaire), accueil, erreur
   utilisateur/             connexion, inscription, lister
@@ -48,6 +50,7 @@ tests/test_connexion.php   vérification de la connexion, des rôles et de l'ins
 tests/test_validator.php   vérification de la classe Validator
 tests/test_signalement.php vérification du CRUD des signalements et des droits
 tests/test_photo.php       vérification de l'envoi des photos, de leurs contrôles et des droits
+tests/test_vote.php        vérification du vote, du score, du tri par priorité et des droits
 tests/http.php             outils communs aux tests HTTP
 css/  js/                  styles et scripts (js/carte.js : cartes Leaflet)
 ```
@@ -127,6 +130,22 @@ classDiagram
         +supprimer()
         -chargerSignalement(int id) Signalement
     }
+    class Vote {
+        +VALEURS$
+        -int id
+        -int valeur
+        -int utilisateurId
+        -int signalementId
+        -string dateVote
+    }
+    class VoteDao {
+        +find(int utilisateurId, int signalementId) Vote
+        +enregistrer(Vote v)
+        +delete(int utilisateurId, int signalementId)
+    }
+    class ControllerVote {
+        +voter()
+    }
     class SignalementDao {
         +findAll(bool tous, int utilisateurId) Signalement[]
         +findById(int id) Signalement
@@ -169,6 +188,15 @@ classDiagram
     Controller <|-- ControllerUtilisateur
     Controller <|-- ControllerSignalement
     Controller <|-- ControllerPhoto
+    Controller <|-- ControllerVote
+    ControllerVote ..> Validator
+    ControllerVote ..> VoteDao
+    ControllerVote ..> SignalementDao
+    ControllerSignalement ..> VoteDao
+    VoteDao ..> Vote
+    VoteDao ..> Bd
+    Vote "0..*" --> "1" Signalement : signalement
+    Vote "0..*" --> "1" Utilisateur : citoyen
     ControllerPhoto ..> Validator
     ControllerPhoto ..> PhotoDao
     ControllerPhoto ..> SignalementDao
@@ -211,7 +239,7 @@ classDiagram
 
 - Relation 1-N : un signalement a une catégorie, choisie dans une liste déroulante remplie par `CategorieDao` ; le serveur vérifie qu'elle existe.
 - Validation HTML5 (`required`, `minlength`/`maxlength`, `type="number"` avec `min`/`max`/`step`, `placeholder`, `title`, texte d'aide) et serveur avec `Validator` (règles `valeur_min`/`valeur_max` ajoutées pour la latitude et la longitude).
-- Un nouveau signalement est « non traité » et « en attente » jusqu'à son approbation par la direction. Le statut et les votes viendront avec leurs propres fonctionnalités.
+- Un nouveau signalement est « non traité » et « en attente » jusqu'à son approbation par la direction. Le statut viendra avec sa propre fonctionnalité.
 - Les règles de visibilité et de modification sont dans `Signalement::estVisiblePar()` et `estModifiablePar()`, partagées avec les photos.
 
 ### Carte
@@ -236,6 +264,18 @@ classDiagram
 - `uploads/` est fermé par `.htaccess` (Apache) : les photos passent par `voir`, qui vérifie les droits et envoie `Content-Type` exact, `X-Content-Type-Options: nosniff` et une CSP qui interdit tout script. Le serveur intégré `php -S` ignore `.htaccess`, mais les noms aléatoires restent introuvables.
 - Supprimer une photo efface la ligne puis le fichier ; supprimer un signalement efface aussi les fichiers de ses photos.
 - Prérequis : l'extension PHP `fileinfo` (active par défaut dans XAMPP) et `upload_max_filesize` d'au moins 5M dans `php.ini` (sinon les photos plus lourdes que la limite PHP sont refusées avec « Fichier trop lourd »).
+
+### Votes
+
+| Action | URL | Qui |
+|---|---|---|
+| Voter | `index.php?controleur=vote&methode=voter&id=N` (POST `valeur` = 1 ou -1, + CSRF), boutons sur le détail | un citoyen, sur un signalement qu'il voit et dont il n'est pas l'auteur |
+
+- Relation N-N entre citoyens et signalements, portée par la table `vote`. Un seul vote par citoyen et par signalement, garanti par la clé `UNIQUE (utilisateur_id, signalement_id)` : `VoteDao::enregistrer()` fait un `INSERT … ON DUPLICATE KEY UPDATE`.
+- Voter « Contre » après « Pour » change le vote ; recliquer sur son vote le retire. Le bouton du vote en cours est plein et porte `aria-pressed="true"`.
+- Le score (`nb_votes`) est recalculé par les triggers `trg_vote_ai`, `trg_vote_ad` et `trg_vote_au` de `sql/schema.sql`, jamais par le PHP.
+- Agents et direction n'ont pas de boutons et reçoivent 403. Un signalement invisible renvoie 404, comme son détail. Une valeur autre que 1 ou -1 est refusée par `Validator` (400).
+- Priorité : la liste est triée par score décroissant, puis du plus récent au plus ancien (SQL et ordre initial de DataTables).
 
 ### Ajouter une fonctionnalité
 
@@ -269,6 +309,8 @@ Vérifier la classe de validation (sans base) : `php -d zend.assertions=1 tests/
 Vérifier la connexion, les rôles et l'inscription, site lancé avec `php -S localhost:8000` : `php -d zend.assertions=1 tests/test_connexion.php` (affiche `OK`). Avec XAMPP, passer l'URL du site en argument, par exemple `php -d zend.assertions=1 tests/test_connexion.php http://localhost/UrbainPact-Solo`.
 
 Vérifier le CRUD des signalements, même condition : `php -d zend.assertions=1 tests/test_signalement.php` (affiche `OK`).
+
+Vérifier les votes, site lancé avec `php -S localhost:8000` : `php -d zend.assertions=1 tests/test_vote.php` (affiche `OK`).
 
 Vérifier les photos, site lancé avec `php -d upload_max_filesize=6M -d post_max_size=8M -S localhost:8000` : `php -d zend.assertions=1 tests/test_photo.php` (affiche `OK`).
 

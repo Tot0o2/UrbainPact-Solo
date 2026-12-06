@@ -22,12 +22,12 @@ class SignalementDao
     /**
      * @param bool $tous true pour tous les signalements (direction, agents)
      * @param int|null $utilisateurId sinon : les approuvés, plus ceux de cet auteur s'il est donné
-     * @return Signalement[] du plus récent au plus ancien
+     * @return Signalement[] par priorité : meilleur score d'abord, puis du plus récent au plus ancien
      */
     public function findAll(bool $tous, ?int $utilisateurId = null): array
     {
         $req = $this->pdo->prepare(self::SELECT . ($tous ? '' : ' WHERE s.approuve OR s.utilisateur_id = :uid')
-            . ' ORDER BY s.date_creation DESC, s.id DESC');
+            . ' ORDER BY s.nb_votes DESC, s.date_creation DESC, s.id DESC');
         $req->execute($tous ? [] : ['uid' => $utilisateurId ?? 0]);
         return array_map([$this, 'hydrate'], $req->fetchAll());
     }

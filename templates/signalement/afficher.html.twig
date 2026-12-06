@@ -22,7 +22,28 @@
             <dl class="row mb-0">
                 <dt class="col-sm-3">Signalé par</dt><dd class="col-sm-9">{{ s.auteur }}, le {{ s.dateCreation|date('d/m/Y à H:i') }}</dd>
                 <dt class="col-sm-3">Position</dt><dd class="col-sm-9">{{ s.latitude }}, {{ s.longitude }}</dd>
-                <dt class="col-sm-3">Votes</dt><dd class="col-sm-9">{{ s.nbVotes }}</dd>
+                <dt class="col-sm-3">Score</dt>
+                <dd class="col-sm-9">
+                    <span class="fw-bold">{{ s.nbVotes }}</span>
+                    {# seul un citoyen vote, et pas pour son propre signalement (revérifié par ControllerVote) #}
+                    {% if utilisateur and utilisateur.role == 'citoyen' and utilisateur.id != s.utilisateurId %}
+                        <form method="post" action="index.php?controleur=vote&amp;methode=voter&amp;id={{ s.id }}"
+                              class="d-inline-flex gap-1 ms-2" aria-describedby="vote-aide">
+                            <input type="hidden" name="csrf" value="{{ csrf }}">
+                            {% for valeur, libelle in constant('Vote::VALEURS') %}
+                                {% set choisi = monVote == valeur %}
+                                {% set couleur = valeur > 0 ? 'success' : 'danger' %}
+                                <button type="submit" name="valeur" value="{{ valeur }}" aria-pressed="{{ choisi ? 'true' : 'false' }}"
+                                        class="btn btn-sm btn-{{ choisi ? '' : 'outline-' }}{{ couleur }}">
+                                    {{ valeur > 0 ? '+1' : '−1' }} {{ libelle }}
+                                </button>
+                            {% endfor %}
+                        </form>
+                        <div id="vote-aide" class="form-text">
+                            {{ monVote ? 'Vous avez voté « ' ~ constant('Vote::VALEURS')[monVote] ~ ' ». Recliquez dessus pour retirer votre vote, ou changez d\'avis.' : 'Votez pour faire remonter ce signalement dans les priorités.' }}
+                        </div>
+                    {% endif %}
+                </dd>
                 {% if s.dateResolution %}<dt class="col-sm-3">Résolu le</dt><dd class="col-sm-9">{{ s.dateResolution|date('d/m/Y') }}</dd>{% endif %}
             </dl>
         </div>
