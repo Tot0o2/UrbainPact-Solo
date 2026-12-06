@@ -19,6 +19,21 @@
                 <ul class="navbar-nav ms-auto">
                     <li class="nav-item"><a class="nav-link" href="index.php">Accueil</a></li>
                     {% block menu %}{% endblock %}
+                    {% if utilisateur %}
+                        {% if utilisateur.role == 'direction' %}
+                            <li class="nav-item"><a class="nav-link" href="index.php?controleur=utilisateur&amp;methode=lister">Utilisateurs</a></li>
+                        {% endif %}
+                        <li class="nav-item"><span class="navbar-text mx-lg-2">{{ utilisateur.prenom }} · {{ utilisateur.role|capitalize }}</span></li>
+                        <li class="nav-item">
+                            <form method="post" action="index.php?controleur=utilisateur&amp;methode=deconnexion">
+                                <input type="hidden" name="csrf" value="{{ csrf }}">
+                                <button type="submit" class="btn btn-outline-light btn-sm mt-1 mt-lg-0">Déconnexion</button>
+                            </form>
+                        </li>
+                    {% else %}
+                        <li class="nav-item"><a class="nav-link" href="index.php?controleur=utilisateur&amp;methode=connexion">Connexion</a></li>
+                        <li class="nav-item"><a class="nav-link" href="index.php?controleur=utilisateur&amp;methode=inscription">Inscription</a></li>
+                    {% endif %}
                 </ul>
             </div>
         </div>

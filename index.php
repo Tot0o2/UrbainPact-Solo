@@ -13,6 +13,6 @@ try {
     $controleur = ControllerFactory::getController($nomControleur, $loader, $twig);
     $controleur->call($methode);
 } catch (Exception $e) {
-    http_response_code(404);
+    http_response_code($e->getCode() === 403 ? 403 : 404);
     echo $twig->render('erreur.html.twig', ['message' => $e->getMessage()]);
 }
