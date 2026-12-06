@@ -13,7 +13,7 @@
             <tbody>
             {% for e in equipes %}
                 <tr>
-                    <td>{{ e.nom }}</td>
+                    <td><a href="index.php?controleur=equipe&amp;methode=afficher&amp;id={{ e.id }}">{{ e.nom }}</a></td>
                     <td>{{ e.service }}</td>
                     <td>{% for c in e.categories %}<span class="badge text-bg-secondary me-1">{{ c.libelle }}</span>{% endfor %}</td>
                     <td>{{ e.agents|map(a => a.prenom ~ ' ' ~ a.nom)|join(', ')|default('Aucun') }}</td>

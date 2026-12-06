@@ -18,6 +18,13 @@ class ControllerEquipe extends Controller
         echo $this->twig->render('equipe/lister.html.twig', ['equipes' => (new EquipeDao())->findAll()]);
     }
 
+    /** Détail d'une équipe : service, compétences et agents. */
+    public function afficher(): void
+    {
+        $this->exigerRole('direction');
+        echo $this->twig->render('equipe/afficher.html.twig', ['e' => $this->charger()]);
+    }
+
     /** Formulaire de création ; enregistre puis revient à la liste. */
     public function creer(): void
     {
@@ -29,11 +36,20 @@ class ControllerEquipe extends Controller
     public function modifier(): void
     {
         $this->exigerRole('direction');
+        $this->formulaire($this->charger());
+    }
+
+    /**
+     * @return Equipe l'équipe dont l'id est dans l'URL
+     * @throws Exception (404) si elle n'existe pas
+     */
+    private function charger(): Equipe
+    {
         $e = (new EquipeDao())->findById((int) ($this->get['id'] ?? 0));
         if (!$e) {
             throw new Exception("Cette équipe n'existe pas.", 404);
         }
-        $this->formulaire($e);
+        return $e;
     }
 
     /** Supprime une équipe (POST avec jeton anti-CSRF), sauf si des missions lui sont attribuées. */

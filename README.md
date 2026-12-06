@@ -43,7 +43,7 @@ templates/                 vues Twig, héritant de base_template.html.twig
   base_template.html.twig, macros.html.twig (champ de formulaire), accueil, erreur
   utilisateur/             connexion, inscription, lister
   signalement/             lister, afficher, formulaire
-  equipe/                  lister, formulaire
+  equipe/                  lister, afficher, formulaire
 uploads/                   photos envoyées (accès direct interdit par uploads/.htaccess, non versionnées)
 config/config.example.json modèle de configuration (accès BDD)
 sql/schema.sql             création des tables et triggers
@@ -171,11 +171,13 @@ classDiagram
     }
     class ControllerEquipe {
         +lister()
+        +afficher()
         +creer()
         +modifier()
         +supprimer()
         -traiterFormulaire(Equipe e, array categories, array agents) array
         -choisir(string champ, array permis) array
+        -charger() Equipe
     }
     class SignalementDao {
         +findAll(bool tous, int utilisateurId) Signalement[]
@@ -322,6 +324,7 @@ classDiagram
 | Action | URL (`index.php?controleur=equipe&methode=…`) | Qui |
 |---|---|---|
 | Lister (DataTables) | `lister`, lien « Équipes » du menu | direction |
+| Voir le détail | `afficher&id=N`, lien sur le nom dans la liste | direction |
 | Créer | `creer` | direction |
 | Modifier | `modifier&id=N` | direction |
 | Supprimer | `supprimer&id=N` (POST + CSRF) | direction, si aucune mission n'est attribuée à l'équipe (sinon 400) |

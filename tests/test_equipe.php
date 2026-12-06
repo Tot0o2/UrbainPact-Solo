@@ -30,7 +30,7 @@ try {
 assert(req("{$e}lister")[1] === 'index.php?controleur=utilisateur&methode=connexion');
 foreach (['lea.martin@exemple.fr', 'agent.voirie@urbainpact.fr'] as $email) {
     connecter($email);
-    assert(req("{$e}lister")[0] === 403 && req("{$e}creer")[0] === 403);
+    assert(req("{$e}lister")[0] === 403 && req("{$e}creer")[0] === 403 && req("{$e}afficher&id=1")[0] === 403);
     assert(req("{$e}supprimer&id=2", ['csrf' => jeton()])[0] === 403 && $dao->findById(2) !== null);
     assert(!str_contains(req("$base?controleur=signalement&methode=lister")[2], 'controleur=equipe'));
     deconnecter();
@@ -39,7 +39,7 @@ foreach (['lea.martin@exemple.fr', 'agent.voirie@urbainpact.fr'] as $email) {
 connecter('direction@urbainpact.fr');
 [$code, , $corps] = req("{$e}lister");
 assert($code === 200 && str_contains($corps, 'Équipe Lumière') && str_contains($corps, 'Mobilier urbain') && str_contains($corps, 'Paul Durand'));
-assert(str_contains($corps, 'controleur=equipe&amp;methode=lister">Équipes'));
+assert(str_contains($corps, 'controleur=equipe&amp;methode=lister">Équipes') && str_contains($corps, 'methode=afficher&amp;id=2">Équipe Lumière'));
 
 // validation serveur : champs, nom déjà pris, ids absents de la liste, formulaire trafiqué
 $corps = req("{$e}creer", ['csrf' => jeton(), 'nom' => 'ab', 'service' => '', 'categories' => ['999'], 'agents' => ['4']])[2];
@@ -71,6 +71,9 @@ $modifiee = $dao->findById($id);
 assert($modifiee->getNom() === 'Équipe test' && $ids($modifiee->getCategories()) === [3] && $modifiee->getAgents() === []);
 assert($equipeDe(3) === false);
 assert(req("{$e}modifier&id=999")[0] === 404);
+$corps = req("{$e}afficher&id=$id")[2];
+assert(str_contains($corps, 'Équipe test') && str_contains($corps, 'Propreté') && str_contains($corps, 'Aucun agent'));
+assert(str_contains(req("{$e}afficher&id=1")[2], 'Paul Durand') && req("{$e}afficher&id=999")[0] === 404);
 
 // suppression : GET ignoré, sans jeton refusée, équipe avec missions protégée
 assert(req("{$e}supprimer&id=$id")[1] === 'index.php?controleur=equipe&methode=lister' && $dao->findById($id));
