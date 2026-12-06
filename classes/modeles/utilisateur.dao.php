@@ -21,6 +21,14 @@ class UtilisateurDao
         return array_map([$this, 'hydrate'], $req->fetchAll());
     }
 
+    /** @return Utilisateur[] les utilisateurs de ce rôle, triés par nom */
+    public function findByRole(string $role): array
+    {
+        $req = $this->pdo->prepare('SELECT ' . self::COLONNES . ' FROM utilisateur WHERE role = :role ORDER BY nom, prenom');
+        $req->execute(['role' => $role]);
+        return array_map([$this, 'hydrate'], $req->fetchAll());
+    }
+
     /** @return Utilisateur|null l'utilisateur, ou null si l'id n'existe pas */
     public function findById(int $id): ?Utilisateur
     {

@@ -1,0 +1,33 @@
+{% extends 'base_template.html.twig' %}
+
+{% block titre %}Équipes · {{ nomApp }}{% endblock %}
+
+{% block contenu %}
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h1 class="h3 mb-0">Équipes</h1>
+        <a href="index.php?controleur=equipe&amp;methode=creer" class="btn btn-primary">Nouvelle équipe</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-striped align-middle datatable">
+            <thead><tr><th>Nom</th><th>Service</th><th>Compétences</th><th>Agents</th><th>Actions</th></tr></thead>
+            <tbody>
+            {% for e in equipes %}
+                <tr>
+                    <td><a href="index.php?controleur=equipe&amp;methode=afficher&amp;id={{ e.id }}">{{ e.nom }}</a></td>
+                    <td>{{ e.service }}</td>
+                    <td>{% for c in e.categories %}<span class="badge text-bg-secondary me-1">{{ c.libelle }}</span>{% endfor %}</td>
+                    <td>{{ e.agents|map(a => a.prenom ~ ' ' ~ a.nom)|join(', ')|default('Aucun') }}</td>
+                    <td class="text-nowrap">
+                        <a href="index.php?controleur=equipe&amp;methode=modifier&amp;id={{ e.id }}" class="btn btn-sm btn-primary">Modifier</a>
+                        <form method="post" action="index.php?controleur=equipe&amp;methode=supprimer&amp;id={{ e.id }}" class="d-inline"
+                              onsubmit="return confirm('Supprimer cette équipe ? Ses agents resteront sans équipe.');">
+                            <input type="hidden" name="csrf" value="{{ csrf }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+                        </form>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}
