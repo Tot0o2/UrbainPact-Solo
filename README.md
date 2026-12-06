@@ -60,6 +60,7 @@ templates/                 vues Twig, héritant de base_template.html.twig
   equipe/                  lister, afficher, formulaire
   mission/                 lister, formulaire, mes_missions
 uploads/                   photos envoyées (accès direct interdit par uploads/.htaccess, non versionnées)
+.htaccess                  interdit par le web .git, sql, tests, vendor, templates, classes et les fichiers du projet
 config/config.example.json modèle de configuration (accès BDD) ; config/.htaccess en interdit l'accès par le web
 sql/schema.sql             création des tables et triggers
 sql/donnees_test.sql       jeu de données de test
@@ -73,6 +74,8 @@ tests/test_equipe.php      vérification du CRUD des équipes, des compétences,
 tests/test_mission.php     vérification de l'attribution, de la réattribution, de l'annulation et des droits
 tests/test_suivi.php       vérification du suivi des missions par les agents, du statut du signalement et des droits
 tests/test_filtres_historique.php  vérification des filtres de la liste et de l'historique des statuts
+tests/test_securite.php    vérification des correctifs de l'audit de sécurité (erreurs, iframe, session, modération)
+tests/test_fichiers_proteges.php  vérification du .htaccess : fichiers sensibles bloqués (Apache seulement)
 tests/http.php             outils communs aux tests HTTP
 css/  js/                  styles et scripts (js/carte.js : cartes Leaflet)
 Doxyfile                   configuration de Doxygen
@@ -575,6 +578,8 @@ Les tests sont des scripts PHP à assertions, lancés depuis la racine du projet
 | `tests/test_mission.php` | attribution, réattribution, annulation, droits | le site lancé |
 | `tests/test_suivi.php` | suivi des missions par les agents | le site lancé |
 | `tests/test_filtres_historique.php` | filtres de la liste, historique des statuts | le site lancé |
+| `tests/test_securite.php` | correctifs de l'audit de sécurité | le site lancé |
+| `tests/test_fichiers_proteges.php` | fichiers sensibles bloqués par les `.htaccess` | le site lancé avec Apache (XAMPP), pas `php -S` |
 
 Commande : `php -d zend.assertions=1 tests/test_xxx.php [URL du site]`. Les tests HTTP visent `http://localhost:8000` par défaut (site lancé avec `php -S localhost:8000`) ; avec XAMPP, donner l'URL du site, par exemple :
 
@@ -604,5 +609,5 @@ Le serveur Lakartxela de l'IUT fait tourner Apache, PHP et MySQL, avec phpMyAdmi
 2. **Créer la base** dans le phpMyAdmin de Lakartxela (ou utiliser la base attribuée), puis importer `sql/schema.sql` et `sql/donnees_test.sql` comme à l'étape 5 et 6 de l'installation.
 3. **Écrire `config/config.json`** avec les accès MySQL de Lakartxela, et `"debug": false`.
 4. **Envoyer les fichiers** dans le dossier web de son compte (par SFTP, par exemple avec FileZilla ou WinSCP) : tout le projet, `vendor/` et `config/config.json` compris. Inutile d'envoyer `.git/`, `tests/` et `docs/`.
-5. **Vérifier les droits** : le dossier `uploads/` doit être accessible en écriture par Apache (photos envoyées). Les fichiers `uploads/.htaccess` et `config/.htaccess` doivent être présents : ils interdisent l'accès direct aux photos et à `config/config.json` (qui contient le mot de passe MySQL). Vérifier que http://…/config/config.json renvoie bien une erreur 403.
+5. **Vérifier les droits** : le dossier `uploads/` doit être accessible en écriture par Apache (photos envoyées). Les fichiers `.htaccess`, `uploads/.htaccess` et `config/.htaccess` doivent être présents : ils interdisent l'accès direct aux photos, à `config/config.json` (qui contient le mot de passe MySQL), aux scripts SQL et aux tests (qui modifient la base). Vérifier depuis son PC : `php -d zend.assertions=1 tests/test_fichiers_proteges.php http://…/adresse-du-site` doit afficher OK.
 6. **Tester** l'adresse du site sur Lakartxela, se connecter avec un compte de test et parcourir chaque rôle.

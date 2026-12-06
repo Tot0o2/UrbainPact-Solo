@@ -152,9 +152,8 @@ class ControllerSignalement extends Controller
         if ($categorie) {
             $s->setCategorie($categorie);
         }
-        if ($moderation) {
-            $s->setApprouve(isset($this->post['approuve']));
-        }
+        // un texte modifié par son auteur repasse par la modération avant d'être de nouveau public
+        $s->setApprouve($moderation && isset($this->post['approuve']));
         return $erreurs;
     }
 
