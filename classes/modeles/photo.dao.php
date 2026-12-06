@@ -3,8 +3,10 @@
  * @file photo.dao.php
  * @brief Accès à la table photo. Les fichiers eux-mêmes sont gérés par ControllerPhoto.
  */
+/** Accès à la table photo. Les fichiers eux-mêmes sont gérés par ControllerPhoto. */
 class PhotoDao
 {
+    /** Connexion à la base. */
     private PDO $pdo;
 
     /** @param PDO|null $pdo connexion, par défaut celle du Singleton Bd */

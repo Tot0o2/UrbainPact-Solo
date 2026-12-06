@@ -4,6 +4,17 @@ Application web de signalement citoyen : les habitants signalent des problèmes 
 
 Projet SAÉ 3.01, BUT Informatique, IUT de Bayonne.
 
+## Fonctionnalités par rôle
+
+| Rôle | Ce qu'il peut faire |
+|---|---|
+| Visiteur (non connecté) | Voir la liste, la carte et le détail des signalements approuvés, filtrer la liste, s'inscrire, se connecter. |
+| Citoyen | Tout ce que fait le visiteur, plus : créer un signalement avec sa position sur la carte et jusqu'à 5 photos, modifier ou supprimer les siens tant qu'ils ne sont pas traités, voter pour ou contre les signalements des autres, suivre l'avancement des siens (mission, statut, historique). |
+| Direction | Voir tous les signalements, les modifier, les approuver ou les supprimer ; gérer les équipes (compétences et agents) ; attribuer un signalement à une équipe compétente, réattribuer ou annuler la mission ; voir la liste des utilisateurs et l'auteur de chaque changement de statut. |
+| Agent | Voir tous les signalements ; sur la page « Mes missions », faire avancer les missions de son équipe (attribuée → en cours → clôturée). La clôture passe le signalement « résolu ». |
+
+Un agent ne vote pas et ne crée pas de signalement ; un citoyen n'attribue pas de mission. Une page interdite renvoie une erreur 403, une page inexistante une erreur 404.
+
 ## Technologies
 
 - PHP 8.1+ orienté objet, sans framework
@@ -49,7 +60,7 @@ templates/                 vues Twig, héritant de base_template.html.twig
   equipe/                  lister, afficher, formulaire
   mission/                 lister, formulaire, mes_missions
 uploads/                   photos envoyées (accès direct interdit par uploads/.htaccess, non versionnées)
-config/config.example.json modèle de configuration (accès BDD)
+config/config.example.json modèle de configuration (accès BDD) ; config/.htaccess en interdit l'accès par le web
 sql/schema.sql             création des tables et triggers
 sql/donnees_test.sql       jeu de données de test
 tests/test_dao.php         vérification des DAO sur la base de test
@@ -64,6 +75,8 @@ tests/test_suivi.php       vérification du suivi des missions par les agents, d
 tests/test_filtres_historique.php  vérification des filtres de la liste et de l'historique des statuts
 tests/http.php             outils communs aux tests HTTP
 css/  js/                  styles et scripts (js/carte.js : cartes Leaflet)
+Doxyfile                   configuration de Doxygen
+docs/html/                 documentation générée par Doxygen (ouvrir docs/html/index.html)
 ```
 
 ### Diagramme de classes (modèle)
@@ -73,6 +86,9 @@ classDiagram
     class Bd {
         -Bd instance$
         -PDO pdo
+        -__construct()
+        -__clone()
+        +__wakeup()
         +getInstance()$ Bd
         +getConnexion() PDO
     }
@@ -95,10 +111,13 @@ classDiagram
         +findByEmail(string email) Utilisateur
         +findByRole(string role) Utilisateur[]
         +insert(Utilisateur u)
+        -findOne(string condition, valeur) Utilisateur
+        -hydrate(array ligne) Utilisateur
     }
     class CategorieDao {
         +findAll() Categorie[]
         +findById(int id) Categorie
+        -hydrate(array ligne) Categorie
     }
     class Signalement {
         +STATUTS$
@@ -135,12 +154,14 @@ classDiagram
         +findById(int id) Photo
         +insert(Photo p)
         +delete(int id)
+        -hydrate(array l) Photo
     }
     class ControllerPhoto {
         +ajouter()
         +voir()
         +supprimer()
         -chargerSignalement(int id) Signalement
+        -exigerModifiable(array u, Signalement s)
     }
     class Vote {
         +VALEURS$
@@ -177,6 +198,7 @@ classDiagram
         +delete(int id) bool
         -ecrireLiens(Equipe e)
         -transaction(callable f)
+        -charger(string where, array params) Equipe[]
     }
     class ControllerEquipe {
         +lister()
@@ -187,6 +209,7 @@ classDiagram
         -traiterFormulaire(Equipe e, array categories, array agents) array
         -choisir(string champ, array permis) array
         -charger() Equipe
+        -formulaire(Equipe e)
     }
     class Mission {
         +STATUTS$
@@ -215,6 +238,7 @@ classDiagram
         +delete(Mission m, int utilisateurId) bool
         -historiser(int signalementId, string objet, string statut, int utilisateurId)
         -transaction(callable f) bool
+        -hydrate(array l) Mission
     }
     class ControllerMission {
         +lister()
@@ -249,6 +273,8 @@ classDiagram
         +insert(Signalement s)
         +update(Signalement s)
         +delete(int id)
+        -champsModifiables(Signalement s) array
+        -hydrate(array l) Signalement
     }
     class ControllerSignalement {
         +lister()
@@ -258,8 +284,11 @@ classDiagram
         +supprimer()
         -traiterFormulaire(Signalement s, bool moderation) array
         -chargerVisible() Signalement
+        -afficherFormulaire(Signalement s, array erreurs, bool moderation)
+        -exigerModifiable(array u, Signalement s)
     }
     class Controller {
+        #FilesystemLoader loader
         #Environment twig
         #array get
         #array post
@@ -267,6 +296,13 @@ classDiagram
         #rediriger(string url)
         #exigerRole(string... roles) array
         #verifierCsrf()
+        #getPdo() PDO
+    }
+    class ControllerAccueil {
+        +afficher()
+    }
+    class ControllerFactory {
+        +getController(string controleur, loader, twig)$ Controller
     }
     class ControllerUtilisateur {
         +connexion()
@@ -281,7 +317,11 @@ classDiagram
         -array messagesErreurs
         +valider(array donnees) bool
         +getMessagesErreurs() array
+        -validerChamp(string valeur, array regles) string
+        -validerFichier(array f, array regles) string
     }
+    ControllerFactory ..> Controller : instancie
+    Controller <|-- ControllerAccueil
     Controller <|-- ControllerUtilisateur
     Controller <|-- ControllerSignalement
     Controller <|-- ControllerPhoto
@@ -346,7 +386,7 @@ classDiagram
 - `methode=inscription` : création d'un compte citoyen, mot de passe haché avec `password_hash`. Le rôle n'est jamais lu dans le formulaire. Validation côté client en HTML5 (types, `required`, `minlength`/`maxlength`, `pattern`, `placeholder` et `title` pour guider) et côté serveur avec la classe `Validator` (règles `obligatoire`, `longueur_min`, `longueur_max`, `format`), plus l'unicité de l'email et la confirmation du mot de passe. Les erreurs serveur s'affichent sous chaque champ.
 - `methode=deconnexion` : en POST uniquement, depuis le bouton de la barre de navigation.
 - Dans un contrôleur, `$this->exigerRole('direction')` réserve une page : un visiteur est envoyé vers la connexion, un autre rôle reçoit une erreur 403. Sans argument, elle accepte tout utilisateur connecté.
-- Chaque formulaire POST contient `<input type="hidden" name="csrf" value="{{ csrf }}">`, et le contrôleur appelle `$this->verifierCsrf()` avant de traiter les données.
+- Chaque formulaire POST contient un champ caché `csrf` qui vaut `{{ csrf }}`, et le contrôleur appelle `$this->verifierCsrf()` avant de traiter les données.
 - Dans les vues, `utilisateur` (ou `null` pour un visiteur) donne l'utilisateur connecté : la barre de navigation s'adapte à son rôle.
 
 ### Signalements
@@ -445,7 +485,7 @@ classDiagram
 
 - Table `historique` : chaque changement de statut d'un signalement ou de sa mission, daté, avec son auteur (direction ou agent). `MissionDao` écrit les lignes dans la même transaction que le changement : attribuer (mission « attribuée » et signalement « en cours »), réattribuer (mission « attribuée »), commencer, clôturer (mission « clôturée » et signalement « résolu »), annuler (signalement « non traité »). Un changement refusé n'écrit rien.
 - Le détail d'un signalement affiche son historique, du plus ancien au plus récent, à tous ceux qui le voient ; le nom de l'auteur n'est montré qu'aux agents et à la direction.
-- Base existante : la table est nouvelle, il faut réimporter `sql/schema.sql` puis `sql/donnees_test.sql` (voir Installation).
+- Base existante : la table est nouvelle, il faut recréer la base (voir « repartir d'une base propre » dans l'installation).
 
 ### Ajouter une fonctionnalité
 
@@ -459,43 +499,110 @@ Pour une entité `xxx` :
 
 La page est alors accessible via `index.php?controleur=xxx&methode=lister`.
 
-## Installation
+## Installation avec XAMPP
+
+Prérequis : [XAMPP](https://www.apachefriends.org/) avec PHP 8.1 ou plus (Apache et MySQL/MariaDB), [Composer](https://getcomposer.org/) et Git.
+
+1. **Récupérer le projet** dans le dossier `htdocs` de XAMPP (par défaut `C:\xampp\htdocs`) :
+   ```bash
+   cd C:\xampp\htdocs
+   git clone https://github.com/Tot0o2/UrbainPact-Solo.git
+   cd UrbainPact-Solo
+   ```
+2. **Installer les dépendances** (Twig) : `composer install`. Le dossier `vendor/` est créé ; il n'est pas versionné.
+3. **Démarrer Apache et MySQL** depuis le panneau de contrôle XAMPP (boutons *Start*).
+4. **Créer la base dans phpMyAdmin** : ouvrir http://localhost/phpmyadmin, onglet *Bases de données*, nom `urbainpact`, interclassement `utf8mb4_unicode_ci`, puis *Créer*.
+5. **Importer les tables** : sélectionner la base `urbainpact` dans la colonne de gauche, onglet *Importer*, choisir `sql/schema.sql`, puis *Importer* (bouton en bas de page).
+6. **Importer les données de test** (facultatif mais nécessaire pour les comptes et les tests) : même onglet *Importer*, avec `sql/donnees_test.sql`.
+7. **Configurer l'accès à la base** : copier `config/config.example.json` en `config/config.json` et l'adapter (voir ci-dessous). Avec XAMPP installé par défaut, le modèle convient tel quel.
+8. **Ouvrir le site** : http://localhost/UrbainPact-Solo/
+
+Pour repartir d'une base propre (par exemple avant de lancer les tests) : dans phpMyAdmin, base `urbainpact`, onglet *Opérations*, *Supprimer la base de données*, puis refaire les étapes 4 à 6.
+
+Sans XAMPP, en ligne de commande :
 
 ```bash
 composer install
-cp config/config.example.json config/config.json   # puis renseigner les accès BDD
+cp config/config.example.json config/config.json
 mysql -u root -p -e "CREATE DATABASE urbainpact CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
 mysql -u root -p urbainpact < sql/schema.sql
-mysql -u root -p urbainpact < sql/donnees_test.sql   # optionnel : données de test
-php -S localhost:8000                               # puis ouvrir http://localhost:8000
+mysql -u root -p urbainpact < sql/donnees_test.sql
+php -S localhost:8000          # puis ouvrir http://localhost:8000
 ```
 
-Comptes de test (mot de passe `motdepasse` pour tous) : `direction@urbainpact.fr` (direction), `agent.voirie@urbainpact.fr` et `agent.lumiere@urbainpact.fr` (agents), `lea.martin@exemple.fr`, `hugo.garcia@exemple.fr` et `ines.bernard@exemple.fr` (citoyens).
+### Fichier config/config.json
 
-Vérifier les DAO sur la base de test : `php -d zend.assertions=1 tests/test_dao.php` (affiche `OK`).
+| Clé | Rôle | Valeur XAMPP par défaut |
+|---|---|---|
+| `bd.hote` | serveur MySQL | `localhost` |
+| `bd.port` | port MySQL | `3306` |
+| `bd.nom` | nom de la base | `urbainpact` |
+| `bd.utilisateur` | compte MySQL | `root` |
+| `bd.mot_de_passe` | mot de passe MySQL | vide |
+| `app.nom` | nom affiché dans le site | `UrbainPact` |
+| `app.debug` | mode debug de Twig ; `false` en production | `true` |
 
-Vérifier la classe de validation (sans base) : `php -d zend.assertions=1 tests/test_validator.php` (affiche `OK`).
+`config/config.json` contient les accès à la base : il est exclu du dépôt par `.gitignore`, seul le modèle `config.example.json` est versionné.
 
-Vérifier la connexion, les rôles et l'inscription, site lancé avec `php -S localhost:8000` : `php -d zend.assertions=1 tests/test_connexion.php` (affiche `OK`). Avec XAMPP, passer l'URL du site en argument, par exemple `php -d zend.assertions=1 tests/test_connexion.php http://localhost/UrbainPact-Solo`.
+## Comptes de test
 
-Vérifier le CRUD des signalements, même condition : `php -d zend.assertions=1 tests/test_signalement.php` (affiche `OK`).
+Créés par `sql/donnees_test.sql`, tous avec le mot de passe `motdepasse` :
 
-Vérifier les votes, site lancé avec `php -S localhost:8000` : `php -d zend.assertions=1 tests/test_vote.php` (affiche `OK`).
+| Email | Rôle |
+|---|---|
+| `direction@urbainpact.fr` | direction |
+| `agent.voirie@urbainpact.fr` | agent (Équipe Voirie Nord) |
+| `agent.lumiere@urbainpact.fr` | agent (Équipe Lumière) |
+| `lea.martin@exemple.fr` | citoyen |
+| `hugo.garcia@exemple.fr` | citoyen |
+| `ines.bernard@exemple.fr` | citoyen |
 
-Vérifier les équipes, site lancé avec `php -S localhost:8000` : `php -d zend.assertions=1 tests/test_equipe.php` (affiche `OK`).
+Un visiteur peut aussi créer son propre compte citoyen avec le lien « Inscription ».
 
-Vérifier les missions, site lancé avec `php -S localhost:8000` : `php -d zend.assertions=1 tests/test_mission.php` (affiche `OK`).
+## Tests
 
-Vérifier le suivi des missions par les agents, même condition : `php -d zend.assertions=1 tests/test_suivi.php` (affiche `OK`).
+Les tests sont des scripts PHP à assertions, lancés depuis la racine du projet ; chacun affiche `OK` s'il réussit, sinon il s'arrête sur l'assertion qui échoue. Ils travaillent sur la base de test : la recréer avant de les lancer (voir « repartir d'une base propre » dans l'installation).
 
-Vérifier les filtres et l'historique, même condition : `php -d zend.assertions=1 tests/test_filtres_historique.php` (affiche `OK`).
+| Script | Ce qu'il vérifie | Besoin |
+|---|---|---|
+| `tests/test_validator.php` | la classe `Validator` | rien (ni base ni site) |
+| `tests/test_dao.php` | les DAO | la base |
+| `tests/test_connexion.php` | connexion, rôles, inscription | le site lancé |
+| `tests/test_signalement.php` | CRUD des signalements et droits | le site lancé |
+| `tests/test_photo.php` | envoi des photos, contrôles, droits | le site lancé avec des envois de 6 Mo permis (voir ci-dessous) |
+| `tests/test_vote.php` | vote, score, tri par priorité, droits | le site lancé |
+| `tests/test_equipe.php` | CRUD des équipes, compétences, agents, droits | le site lancé |
+| `tests/test_mission.php` | attribution, réattribution, annulation, droits | le site lancé |
+| `tests/test_suivi.php` | suivi des missions par les agents | le site lancé |
+| `tests/test_filtres_historique.php` | filtres de la liste, historique des statuts | le site lancé |
 
-Vérifier les photos, site lancé avec `php -d upload_max_filesize=6M -d post_max_size=8M -S localhost:8000` : `php -d zend.assertions=1 tests/test_photo.php` (affiche `OK`).
-
-`config/config.json` contient les accès BDD : il est exclu du dépôt par `.gitignore`.
-
-## Documentation
+Commande : `php -d zend.assertions=1 tests/test_xxx.php [URL du site]`. Les tests HTTP visent `http://localhost:8000` par défaut (site lancé avec `php -S localhost:8000`) ; avec XAMPP, donner l'URL du site, par exemple :
 
 ```bash
-doxygen Doxyfile   # génère docs/html/index.html
+php -d zend.assertions=1 tests/test_connexion.php http://localhost/UrbainPact-Solo
 ```
+
+Pour `test_photo.php` avec le serveur intégré : `php -d upload_max_filesize=6M -d post_max_size=8M -S localhost:8000` (avec XAMPP, régler ces deux valeurs dans `php.ini`).
+
+## Documentation Doxygen
+
+Chaque fichier, classe, attribut et méthode est commenté au format Doxygen (`/** … */`, `@param`, `@return`, `@throws`). La documentation HTML générée est **versionnée dans `docs/html/`** pour être consultable directement depuis le dépôt cloné : ouvrir `docs/html/index.html` dans un navigateur. Elle reprend ce README en page d'accueil, puis la liste des classes, des fichiers et leurs diagrammes d'héritage.
+
+Pour la régénérer après une modification du code (installer [Doxygen](https://www.doxygen.nl/download.html)) :
+
+```bash
+doxygen Doxyfile   # depuis la racine du projet, remplace docs/html/
+```
+
+Doxygen signale tout élément non commenté (`WARN_IF_UNDOCUMENTED`) : la génération ne doit afficher aucun avertissement, à part celui sur la traduction française de Doxygen. Le diagramme de classes Mermaid de ce README s'affiche sur GitHub ; dans la doc Doxygen, il apparaît sous forme de texte, et les diagrammes d'héritage de Doxygen le complètent.
+
+## Déploiement sur Lakartxela
+
+Le serveur Lakartxela de l'IUT fait tourner Apache, PHP et MySQL, avec phpMyAdmin. Adresses et identifiants sont ceux fournis par l'IUT.
+
+1. **Préparer les fichiers en local** : `composer install` pour avoir un dossier `vendor/` complet (Composer n'est pas forcément disponible sur le serveur).
+2. **Créer la base** dans le phpMyAdmin de Lakartxela (ou utiliser la base attribuée), puis importer `sql/schema.sql` et `sql/donnees_test.sql` comme à l'étape 5 et 6 de l'installation.
+3. **Écrire `config/config.json`** avec les accès MySQL de Lakartxela, et `"debug": false`.
+4. **Envoyer les fichiers** dans le dossier web de son compte (par SFTP, par exemple avec FileZilla ou WinSCP) : tout le projet, `vendor/` et `config/config.json` compris. Inutile d'envoyer `.git/`, `tests/` et `docs/`.
+5. **Vérifier les droits** : le dossier `uploads/` doit être accessible en écriture par Apache (photos envoyées). Les fichiers `uploads/.htaccess` et `config/.htaccess` doivent être présents : ils interdisent l'accès direct aux photos et à `config/config.json` (qui contient le mot de passe MySQL). Vérifier que http://…/config/config.json renvoie bien une erreur 403.
+6. **Tester** l'adresse du site sur Lakartxela, se connecter avec un compte de test et parcourir chaque rôle.

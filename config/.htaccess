@@ -1,0 +1,2 @@
+# Fichier de configuration (accès BDD) : jamais servi par le web, seul include.php le lit.
+Require all denied

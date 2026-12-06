@@ -1,11 +1,25 @@
-# Générer la doc : doxygen Doxyfile  → docs/html/index.html
-PROJECT_NAME     = "UrbainPact"
-OUTPUT_LANGUAGE  = French
-INPUT            = classes index.php include.php README.md
+# Documentation Doxygen d'UrbainPact : lancer « doxygen Doxyfile » à la racine du projet.
+# Résultat : docs/html/index.html (versionné pour être consultable depuis le dépôt).
+PROJECT_NAME           = "UrbainPact"
+PROJECT_BRIEF          = "Signalement citoyen des problèmes urbains"
+OUTPUT_LANGUAGE        = French
+OUTPUT_DIRECTORY       = docs
+INPUT                  = README.md index.php include.php classes
 USE_MDFILE_AS_MAINPAGE = README.md
-FILE_PATTERNS    = *.php
-RECURSIVE        = YES
-EXTRACT_ALL      = YES
-EXTRACT_PRIVATE  = YES
-OUTPUT_DIRECTORY = docs
-GENERATE_LATEX   = NO
+FILE_PATTERNS          = *.php
+RECURSIVE              = YES
+# La première phrase d'un commentaire /** … */ sert de résumé
+JAVADOC_AUTOBRIEF      = YES
+# Les accesseurs regroupés sous « @name Accesseurs » partagent le commentaire du groupe
+DISTRIBUTE_GROUP_DOC   = YES
+EXTRACT_ALL            = NO
+EXTRACT_PRIVATE        = YES
+EXTRACT_STATIC         = YES
+# Signale tout élément sans commentaire
+WARN_IF_UNDOCUMENTED   = YES
+# « try » du point d'entrée, pris à tort pour une variable
+EXCLUDE_SYMBOLS        = try
+# Diagrammes de classes intégrés à Doxygen, sans installer Graphviz
+HAVE_DOT               = NO
+GENERATE_LATEX         = NO
+QUIET                  = YES

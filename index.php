@@ -6,7 +6,9 @@
 
 require_once __DIR__ . '/include.php';
 
+/** Nom court du contrôleur demandé (paramètre controleur de l'URL), accueil par défaut. */
 $nomControleur = $_GET['controleur'] ?? 'accueil';
+/** Méthode demandée (paramètre methode de l'URL), afficher par défaut. */
 $methode = $_GET['methode'] ?? 'afficher';
 
 try {

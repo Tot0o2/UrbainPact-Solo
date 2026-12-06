@@ -7,6 +7,7 @@
  * et dont il n'est pas l'auteur. Un vote par citoyen et par signalement : voter autrement le
  * change, revoter pareil le retire.
  */
+/** Vote +1 / -1 des citoyens sur les signalements. */
 class ControllerVote extends Controller
 {
     /** Règle de validation côté serveur : la valeur vaut 1 ou -1. */

@@ -3,9 +3,12 @@
  * @file bd.class.php
  * @brief Connexion PDO à la base MySQL, partagée via le patron Singleton.
  */
+/** Connexion PDO à la base MySQL, partagée via le patron Singleton. */
 class Bd
 {
+    /** L'unique instance, créée au premier appel de getInstance(). */
     private static ?Bd $instance = null;
+    /** Connexion PDO, ouverte au premier appel de getConnexion(). */
     private PDO $pdo;
 
     /** Constructeur privé : passer par Bd::getInstance(). */

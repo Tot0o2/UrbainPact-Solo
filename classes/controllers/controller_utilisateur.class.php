@@ -3,6 +3,7 @@
  * @file controller_utilisateur.class.php
  * @brief Connexion, déconnexion, inscription et liste des utilisateurs.
  */
+/** Connexion, déconnexion, inscription et liste des utilisateurs. */
 class ControllerUtilisateur extends Controller
 {
     /** Affiche le formulaire de connexion, ou vérifie l'email et le mot de passe envoyés. */
@@ -81,6 +82,8 @@ class ControllerUtilisateur extends Controller
      * Validation côté serveur du formulaire d'inscription : règles du Validator,
      * puis règles qui demandent la base ou deux champs (email libre, confirmation).
      * @param array $d champs texte déjà nettoyés (nom, prenom, email, ville)
+     * @param string $mdp mot de passe saisi
+     * @param string $confirmation seconde saisie du mot de passe
      * @return array messages d'erreur indexés par nom de champ ; vide si tout est valide
      */
     private function validerInscription(array $d, string $mdp, string $confirmation): array

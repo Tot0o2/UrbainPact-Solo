@@ -3,14 +3,17 @@
  * @file signalement.dao.php
  * @brief Accès à la table signalement, avec sa catégorie et son auteur.
  */
+/** Accès à la table signalement, avec sa catégorie et son auteur. */
 class SignalementDao
 {
+    /** Début des requêtes de lecture : le signalement avec sa catégorie et le nom de son auteur. */
     private const SELECT = "SELECT s.id, s.titre, s.description, s.latitude, s.longitude, s.statut, s.nb_votes,
             s.approuve, s.date_creation, s.date_resolution, s.utilisateur_id, s.categorie_id,
             c.libelle, CONCAT(u.prenom, ' ', u.nom) AS auteur
         FROM signalement s
         JOIN categorie c ON c.id = s.categorie_id
         JOIN utilisateur u ON u.id = s.utilisateur_id";
+    /** Connexion à la base. */
     private PDO $pdo;
 
     /** @param PDO|null $pdo connexion, par défaut celle du Singleton Bd */

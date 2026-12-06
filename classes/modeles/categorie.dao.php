@@ -3,8 +3,10 @@
  * @file categorie.dao.php
  * @brief Accès à la table categorie.
  */
+/** Accès à la table categorie. */
 class CategorieDao
 {
+    /** Connexion à la base. */
     private PDO $pdo;
 
     /** @param PDO|null $pdo connexion, par défaut celle du Singleton Bd */

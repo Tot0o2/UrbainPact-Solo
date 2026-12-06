@@ -4,8 +4,10 @@
  * @brief Accès à la table historique. Les lignes sont écrites par MissionDao, dans la même transaction
  * que le changement de statut qu'elles racontent : pas de changement sans sa ligne, ni l'inverse.
  */
+/** Accès à la table historique. Les lignes sont écrites par MissionDao, dans la même transaction */
 class HistoriqueDao
 {
+    /** Connexion à la base. */
     private PDO $pdo;
 
     /** @param PDO|null $pdo connexion, par défaut celle du Singleton Bd (la même que la transaction en cours) */

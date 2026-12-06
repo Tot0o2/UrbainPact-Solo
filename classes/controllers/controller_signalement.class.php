@@ -8,6 +8,7 @@
  * le sien tant qu'il n'est pas pris en charge (non traité) ; la direction modifie, approuve
  * et supprime n'importe lequel.
  */
+/** CRUD des signalements : lister, afficher, créer, modifier, supprimer. */
 class ControllerSignalement extends Controller
 {
     /** Règles des filtres de la liste (formulaire GET), tous facultatifs. */
@@ -123,6 +124,7 @@ class ControllerSignalement extends Controller
 
     /**
      * Si le formulaire est envoyé : vérifie le jeton, copie les champs dans $s et les valide.
+     * @param Signalement $s signalement créé ou modifié
      * @param bool $moderation true si la case « approuvé » est lue (direction)
      * @return array|null null si rien n'est envoyé, sinon les erreurs par champ (vide si tout est valide)
      */

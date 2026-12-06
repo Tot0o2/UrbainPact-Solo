@@ -5,6 +5,7 @@
  *
  * Le fichier est rangé dans uploads/ sous un nom aléatoire ; la base ne garde que ce nom.
  */
+/** Photo jointe à un signalement (relation 1-N : un signalement a plusieurs photos). */
 class Photo
 {
     /** Types acceptés (lus dans le contenu du fichier) et l'extension donnée au fichier enregistré. */
@@ -16,7 +17,12 @@ class Photo
     /** Dossier des fichiers, interdit d'accès direct par uploads/.htaccess : les photos passent par ControllerPhoto::voir(). */
     public const DOSSIER = __DIR__ . '/../../uploads/';
 
-    /** @param string $chemin nom du fichier dans DOSSIER, par exemple 3f9a….jpg */
+    /**
+     * @param int|null $id identifiant, null tant que la photo n'est pas enregistrée
+     * @param string $chemin nom du fichier dans DOSSIER, par exemple 3f9a….jpg
+     * @param string $dateAjout date et heure de l'envoi
+     * @param int|null $signalementId signalement auquel la photo est jointe
+     */
     public function __construct(
         private ?int $id = null,
         private string $chemin = '',
@@ -24,11 +30,15 @@ class Photo
         private ?int $signalementId = null,
     ) {}
 
+    /** @name Accesseurs */
+    /** @{ */
+    /** Lit ou modifie l'attribut du même nom. */
     public function getId(): ?int { return $this->id; }
     public function setId(int $id): void { $this->id = $id; }
     public function getChemin(): string { return $this->chemin; }
     public function getDateAjout(): string { return $this->dateAjout; }
     public function getSignalementId(): ?int { return $this->signalementId; }
+    /** @} */
 
     /** @return string chemin complet du fichier sur le disque */
     public function getFichier(): string { return self::DOSSIER . $this->chemin; }
