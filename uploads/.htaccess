@@ -1,0 +1,3 @@
+# Photos envoyées par les utilisateurs : aucun accès direct ni exécution.
+# Elles sont servies par index.php?controleur=photo&methode=voir&id=N, qui vérifie les droits.
+Require all denied

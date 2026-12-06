@@ -48,4 +48,24 @@ class Signalement
     public function getDateCreation(): string { return $this->dateCreation; }
     public function getDateResolution(): ?string { return $this->dateResolution; }
     public function getAuteur(): string { return $this->auteur; }
+
+    /**
+     * @param array|null $u utilisateur connecté (session), null pour un visiteur
+     * @return bool true si $u peut voir ce signalement : approuvé, ou le sien, ou agent et direction
+     */
+    public function estVisiblePar(?array $u): bool
+    {
+        return $this->approuve || ($u && ($u['role'] !== 'citoyen' || $u['id'] === $this->utilisateurId));
+    }
+
+    /**
+     * @param array|null $u utilisateur connecté (session), null pour un visiteur
+     * @return bool true si $u peut modifier ce signalement, ses photos, ou le supprimer :
+     * la direction, ou l'auteur tant qu'il est non traité
+     */
+    public function estModifiablePar(?array $u): bool
+    {
+        return $u && ($u['role'] === 'direction'
+            || ($u['id'] === $this->utilisateurId && $this->statut === 'non_traite'));
+    }
 }

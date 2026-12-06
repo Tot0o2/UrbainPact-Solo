@@ -1,1 +1,4 @@
 /* Styles propres à UrbainPact, en complément de Bootstrap */
+
+/* Vignettes des photos d'un signalement, toutes au même format */
+.photo-signalement { aspect-ratio: 4 / 3; object-fit: cover; width: 100%; }
