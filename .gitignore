@@ -5,3 +5,6 @@ node_modules/
 cache/
 *.log
 docs/html/
+# Photos envoyées : seul le .htaccess qui bloque l'accès direct est versionné
+uploads/*
+!uploads/.htaccess

@@ -19,4 +19,22 @@ assert($n->valider(['lat' => '-90']) && $n->valider(['lat' => '43.49']));
 assert(!$n->valider(['lat' => '90.5']) && $n->getMessagesErreurs()['lat'] === '90 au maximum.');
 assert(!$n->valider(['lat' => '-91']) && $n->getMessagesErreurs()['lat'] === 'Au moins -90.');
 assert(!$n->valider(['lat' => '1e3']) && $n->getMessagesErreurs()['lat'] === 'Format invalide.');
+
+// fichiers : type lu dans le contenu, taille, erreurs d'envoi
+$f = new Validator(['photo' => ['obligatoire' => true, 'taille_max' => 1048576, 'types_mime' => ['image/png']]]);
+$png = tempnam(sys_get_temp_dir(), 'v');
+imagepng(imagecreatetruecolor(2, 2), $png);
+$php = tempnam(sys_get_temp_dir(), 'v');
+file_put_contents($php, '<?php echo 1;');
+$fichier = fn($chemin, $erreur = UPLOAD_ERR_OK) => ['photo' => ['name' => 'x.png', 'tmp_name' => $chemin, 'size' => filesize($chemin), 'error' => $erreur]];
+assert($f->valider($fichier($png)));
+assert(!$f->valider($fichier($php)) && $f->getMessagesErreurs()['photo'] === 'Type de fichier non accepté.');
+assert(!$f->valider($fichier($png, UPLOAD_ERR_NO_FILE)) && $f->getMessagesErreurs()['photo'] === 'Choisissez un fichier.');
+assert(!$f->valider($fichier($png, UPLOAD_ERR_INI_SIZE)) && $f->getMessagesErreurs()['photo'] === 'Fichier trop lourd.');
+assert(!$f->valider($fichier($png, UPLOAD_ERR_PARTIAL)) && str_contains($f->getMessagesErreurs()['photo'], 'échoué'));
+file_put_contents($png, str_repeat('x', 1048576), FILE_APPEND);
+clearstatcache();
+assert(!$f->valider($fichier($png)) && $f->getMessagesErreurs()['photo'] === '1 Mo au maximum.');
+unlink($png);
+unlink($php);
 echo "OK\n";

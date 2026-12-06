@@ -27,15 +27,18 @@ classes/
     controller_accueil.class.php  page d'accueil
     controller_utilisateur.class.php  connexion, déconnexion, inscription, liste (direction)
     controller_signalement.class.php  CRUD des signalements selon le rôle
+    controller_photo.class.php    ajout, affichage et suppression des photos d'un signalement
   modeles/
     bd.class.php                  connexion PDO (Singleton)
     utilisateur.class.php / utilisateur.dao.php   utilisateur et son DAO
     categorie.class.php / categorie.dao.php       catégorie et son DAO
     signalement.class.php / signalement.dao.php   signalement (avec sa catégorie) et son DAO
+    photo.class.php / photo.dao.php               photo d'un signalement et son DAO
 templates/                 vues Twig, héritant de base_template.html.twig
   base_template.html.twig, macros.html.twig (champ de formulaire), accueil, erreur
   utilisateur/             connexion, inscription, lister
   signalement/             lister, afficher, formulaire
+uploads/                   photos envoyées (accès direct interdit par uploads/.htaccess, non versionnées)
 config/config.example.json modèle de configuration (accès BDD)
 sql/schema.sql             création des tables et triggers
 sql/donnees_test.sql       jeu de données de test
@@ -43,6 +46,7 @@ tests/test_dao.php         vérification des DAO sur la base de test
 tests/test_connexion.php   vérification de la connexion, des rôles et de l'inscription
 tests/test_validator.php   vérification de la classe Validator
 tests/test_signalement.php vérification du CRUD des signalements et des droits
+tests/test_photo.php       vérification de l'envoi des photos, de leurs contrôles et des droits
 tests/http.php             outils communs aux tests HTTP
 css/  js/                  styles et scripts
 ```
@@ -95,6 +99,32 @@ classDiagram
         -string dateCreation
         -string dateResolution
         -string auteur
+        +estVisiblePar(array u) bool
+        +estModifiablePar(array u) bool
+    }
+    class Photo {
+        +TYPES$
+        +TAILLE_MAX$
+        +MAX_PAR_SIGNALEMENT$
+        -int id
+        -string chemin
+        -string dateAjout
+        -int signalementId
+        +getFichier() string
+        +getTypeMime() string
+        +nomAleatoire(string typeMime)$ string
+    }
+    class PhotoDao {
+        +findBySignalement(int signalementId) Photo[]
+        +findById(int id) Photo
+        +insert(Photo p)
+        +delete(int id)
+    }
+    class ControllerPhoto {
+        +ajouter()
+        +voir()
+        +supprimer()
+        -chargerSignalement(int id) Signalement
     }
     class SignalementDao {
         +findAll(bool tous, int utilisateurId) Signalement[]
@@ -111,7 +141,6 @@ classDiagram
         +supprimer()
         -traiterFormulaire(Signalement s, bool moderation) array
         -chargerVisible() Signalement
-        -peutModifier(array u, Signalement s) bool
     }
     class Controller {
         #Environment twig
@@ -138,6 +167,14 @@ classDiagram
     }
     Controller <|-- ControllerUtilisateur
     Controller <|-- ControllerSignalement
+    Controller <|-- ControllerPhoto
+    ControllerPhoto ..> Validator
+    ControllerPhoto ..> PhotoDao
+    ControllerPhoto ..> SignalementDao
+    ControllerSignalement ..> PhotoDao
+    PhotoDao ..> Photo
+    PhotoDao ..> Bd
+    Photo "0..*" --> "1" Signalement : signalement
     ControllerSignalement ..> Validator
     ControllerSignalement ..> SignalementDao
     ControllerSignalement ..> CategorieDao
@@ -173,7 +210,23 @@ classDiagram
 
 - Relation 1-N : un signalement a une catégorie, choisie dans une liste déroulante remplie par `CategorieDao` ; le serveur vérifie qu'elle existe.
 - Validation HTML5 (`required`, `minlength`/`maxlength`, `type="number"` avec `min`/`max`/`step`, `placeholder`, `title`, texte d'aide) et serveur avec `Validator` (règles `valeur_min`/`valeur_max` ajoutées pour la latitude et la longitude).
-- Un nouveau signalement est « non traité » et « en attente » jusqu'à son approbation par la direction. Le statut, les votes, la carte et les photos viendront avec leurs propres fonctionnalités.
+- Un nouveau signalement est « non traité » et « en attente » jusqu'à son approbation par la direction. Le statut, les votes et la carte viendront avec leurs propres fonctionnalités.
+- Les règles de visibilité et de modification sont dans `Signalement::estVisiblePar()` et `estModifiablePar()`, partagées avec les photos.
+
+### Photos
+
+| Action | URL (`index.php?controleur=photo&methode=…`) | Qui |
+|---|---|---|
+| Ajouter | `ajouter&id=N` (POST multipart + CSRF, N = signalement), formulaire sur le détail | ceux qui peuvent modifier le signalement |
+| Voir | `voir&id=N` (N = photo) | ceux qui voient le signalement ; sinon 404 |
+| Supprimer | `supprimer&id=N` (POST + CSRF) | ceux qui peuvent modifier le signalement |
+
+- Relation 1-N : un signalement a jusqu'à 5 photos (`Photo::MAX_PAR_SIGNALEMENT`).
+- Contrôles serveur avec `Validator` (règles `taille_max` et `types_mime` ajoutées pour les fichiers) : 5 Mo au maximum, JPEG, PNG ou WebP. Le type est lu dans le contenu du fichier (`finfo`), pas dans son nom ni dans le type annoncé par le navigateur. Côté client : `accept`, `required`, texte d'aide, et un message si le fichier dépasse 5 Mo (`js/script.js`).
+- Le fichier est enregistré avec `move_uploaded_file` sous un nom aléatoire (32 caractères hexadécimaux) et une extension déduite du type réel : rien du nom envoyé n'est gardé, donc pas de `.php` possible. La base ne garde que ce nom.
+- `uploads/` est fermé par `.htaccess` (Apache) : les photos passent par `voir`, qui vérifie les droits et envoie `Content-Type` exact, `X-Content-Type-Options: nosniff` et une CSP qui interdit tout script. Le serveur intégré `php -S` ignore `.htaccess`, mais les noms aléatoires restent introuvables.
+- Supprimer une photo efface la ligne puis le fichier ; supprimer un signalement efface aussi les fichiers de ses photos.
+- Prérequis : l'extension PHP `fileinfo` (active par défaut dans XAMPP) et `upload_max_filesize` d'au moins 5M dans `php.ini` (sinon les photos plus lourdes que la limite PHP sont refusées avec « Fichier trop lourd »).
 
 ### Ajouter une fonctionnalité
 
@@ -207,6 +260,8 @@ Vérifier la classe de validation (sans base) : `php -d zend.assertions=1 tests/
 Vérifier la connexion, les rôles et l'inscription, site lancé avec `php -S localhost:8000` : `php -d zend.assertions=1 tests/test_connexion.php` (affiche `OK`). Avec XAMPP, passer l'URL du site en argument, par exemple `php -d zend.assertions=1 tests/test_connexion.php http://localhost/UrbainPact-Solo`.
 
 Vérifier le CRUD des signalements, même condition : `php -d zend.assertions=1 tests/test_signalement.php` (affiche `OK`).
+
+Vérifier les photos, site lancé avec `php -d upload_max_filesize=6M -d post_max_size=8M -S localhost:8000` : `php -d zend.assertions=1 tests/test_photo.php` (affiche `OK`).
 
 `config/config.json` contient les accès BDD : il est exclu du dépôt par `.gitignore`.
 

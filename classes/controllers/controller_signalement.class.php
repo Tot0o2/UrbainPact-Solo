@@ -22,9 +22,9 @@ class ControllerSignalement extends Controller
     public function afficher(): void
     {
         $s = $this->chargerVisible();
-        $u = $_SESSION['utilisateur'] ?? null;
         echo $this->twig->render('signalement/afficher.html.twig', [
-            's' => $s, 'modifiable' => $u && $this->peutModifier($u, $s),
+            's' => $s, 'modifiable' => $s->estModifiablePar($_SESSION['utilisateur'] ?? null),
+            'photos' => (new PhotoDao())->findBySignalement($s->getId()),
         ]);
     }
 
@@ -66,7 +66,11 @@ class ControllerSignalement extends Controller
         $this->verifierCsrf();
         $s = $this->chargerVisible();
         $this->exigerModifiable($u, $s);
-        (new SignalementDao())->delete($s->getId());
+        $photos = (new PhotoDao())->findBySignalement($s->getId());
+        (new SignalementDao())->delete($s->getId()); // les lignes photo partent en cascade
+        foreach ($photos as $p) {
+            @unlink($p->getFichier()); // fichier déjà absent : rien à faire
+        }
         $this->rediriger('index.php?controleur=signalement&methode=lister');
     }
 
@@ -133,24 +137,16 @@ class ControllerSignalement extends Controller
     private function chargerVisible(): Signalement
     {
         $s = (new SignalementDao())->findById((int) ($this->get['id'] ?? 0));
-        $u = $_SESSION['utilisateur'] ?? null;
-        if (!$s || !($s->isApprouve() || ($u && ($u['role'] !== 'citoyen' || $u['id'] === $s->getUtilisateurId())))) {
+        if (!$s || !$s->estVisiblePar($_SESSION['utilisateur'] ?? null)) {
             throw new Exception("Ce signalement n'existe pas.", 404);
         }
         return $s;
     }
 
-    /** @return bool true si $u peut modifier ou supprimer $s */
-    private function peutModifier(array $u, Signalement $s): bool
-    {
-        return $u['role'] === 'direction'
-            || ($u['id'] === $s->getUtilisateurId() && $s->getStatut() === 'non_traite');
-    }
-
     /** @throws Exception code 403 si $u ne peut pas modifier $s */
     private function exigerModifiable(array $u, Signalement $s): void
     {
-        if (!$this->peutModifier($u, $s)) {
+        if (!$s->estModifiablePar($u)) {
             throw new Exception('Seul son auteur, tant que le signalement est non traité, ou la direction peut le modifier.', 403);
         }
     }

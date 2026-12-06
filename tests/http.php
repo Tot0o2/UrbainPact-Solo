@@ -7,7 +7,10 @@
 $base = ($argv[1] ?? 'http://localhost:8000') . '/index.php';
 $cookies = tempnam(sys_get_temp_dir(), 'up');
 
-/** Envoie une requête en gardant les cookies ; renvoie [code HTTP, en-tête Location, corps]. */
+/**
+ * Envoie une requête en gardant les cookies ; renvoie [code HTTP, en-tête Location, corps].
+ * Un $post contenant un CURLFile part en multipart (envoi de fichier).
+ */
 function req(string $url, ?array $post = null): array
 {
     global $cookies;
@@ -15,7 +18,8 @@ function req(string $url, ?array $post = null): array
     curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HEADER => true,
         CURLOPT_COOKIEJAR => $cookies, CURLOPT_COOKIEFILE => $cookies]);
     if ($post !== null) {
-        curl_setopt($c, CURLOPT_POSTFIELDS, http_build_query($post));
+        $fichiers = array_filter($post, fn($v) => $v instanceof CURLFile);
+        curl_setopt($c, CURLOPT_POSTFIELDS, $fichiers ? $post : http_build_query($post));
     }
     $rep = curl_exec($c);
     $taille = curl_getinfo($c, CURLINFO_HEADER_SIZE);
