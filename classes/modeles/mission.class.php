@@ -7,6 +7,8 @@ class Mission
 {
     /** Statuts possibles et leur libellé affiché. */
     public const STATUTS = ['attribuee' => 'Attribuée', 'en_cours' => 'En cours', 'cloturee' => 'Clôturée'];
+    /** Seules transitions permises aux agents : statut actuel => statut suivant (pas de retour en arrière). */
+    public const SUIVANT = ['attribuee' => 'en_cours', 'en_cours' => 'cloturee'];
 
     /**
      * @param Equipe|null $equipe équipe chargée de la mission (id et nom seulement)
@@ -34,6 +36,7 @@ class Mission
     public function getUtilisateurId(): ?int { return $this->utilisateurId; }
     public function setUtilisateurId(int $utilisateurId): void { $this->utilisateurId = $utilisateurId; }
     public function getStatut(): string { return $this->statut; }
+    public function setStatut(string $statut): void { $this->statut = $statut; }
     public function getDateAttribution(): string { return $this->dateAttribution; }
     public function getDateCloture(): ?string { return $this->dateCloture; }
     public function getTitreSignalement(): string { return $this->titreSignalement; }
@@ -43,5 +46,11 @@ class Mission
     public function estActive(): bool
     {
         return $this->statut !== 'cloturee';
+    }
+
+    /** @return string|null le statut où l'équipe peut faire passer la mission, null si elle est clôturée */
+    public function statutSuivant(): ?string
+    {
+        return self::SUIVANT[$this->statut] ?? null;
     }
 }

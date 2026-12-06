@@ -2,7 +2,7 @@
 /**
  * @file mission.dao.php
  * @brief Accès à la table mission, avec l'équipe et le signalement concernés.
- * Attribuer ou annuler une mission change aussi le statut du signalement : les deux écritures
+ * Attribuer, annuler ou clôturer une mission change aussi le statut du signalement : les deux écritures
  * se font dans une transaction.
  */
 class MissionDao
@@ -44,6 +44,45 @@ class MissionDao
         $req->execute(['id' => $signalementId]);
         $ligne = $req->fetch();
         return $ligne ? $this->hydrate($ligne) : null;
+    }
+
+    /** @return Mission|null la mission du signalement, clôturée ou non (au plus une : voir insert), ou null s'il n'en a pas */
+    public function findBySignalement(int $signalementId): ?Mission
+    {
+        $req = $this->pdo->prepare(self::SELECT . ' WHERE m.signalement_id = :id ORDER BY m.id DESC LIMIT 1');
+        $req->execute(['id' => $signalementId]);
+        $ligne = $req->fetch();
+        return $ligne ? $this->hydrate($ligne) : null;
+    }
+
+    /** @return Mission[] les missions de l'équipe, celles à faire d'abord puis les plus récentes */
+    public function findByEquipe(int $equipeId): array
+    {
+        $req = $this->pdo->prepare(self::SELECT . " WHERE m.equipe_id = :id
+            ORDER BY m.statut = 'cloturee', m.date_attribution DESC, m.id DESC");
+        $req->execute(['id' => $equipeId]);
+        return array_map([$this, 'hydrate'], $req->fetchAll());
+    }
+
+    /**
+     * Fait passer la mission de $ancien au statut de $m. La clôture la date et passe le signalement « résolu ».
+     * @return bool false (et rien n'est écrit) si la mission n'est plus au statut $ancien (deux clics, réattribuée, annulée)
+     */
+    public function changerStatut(Mission $m, string $ancien): bool
+    {
+        return $this->transaction(function () use ($m, $ancien) {
+            $req = $this->pdo->prepare("UPDATE mission SET statut = :nouveau,
+                date_cloture = IF(:nouveau2 = 'cloturee', NOW(), NULL) WHERE id = :id AND statut = :ancien");
+            $req->execute(['nouveau' => $m->getStatut(), 'nouveau2' => $m->getStatut(), 'id' => $m->getId(), 'ancien' => $ancien]);
+            if ($req->rowCount() !== 1) {
+                return false;
+            }
+            if ($m->getStatut() === 'cloturee') {
+                $this->pdo->prepare("UPDATE signalement SET statut = 'resolu', date_resolution = NOW() WHERE id = :id")
+                    ->execute(['id' => $m->getSignalementId()]);
+            }
+            return true;
+        });
     }
 
     /**

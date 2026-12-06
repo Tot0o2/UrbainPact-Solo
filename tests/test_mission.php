@@ -29,7 +29,7 @@ foreach (['hugo.garcia@exemple.fr', 'agent.voirie@urbainpact.fr'] as $email) {
     assert(req("{$m}creer&id=2", ['csrf' => jeton(), 'equipe_id' => '2'])[0] === 403 && $dao->findActive(2) === null);
     assert(req("{$m}supprimer&id=1", ['csrf' => jeton()])[0] === 403 && $dao->findById(1));
     $corps = req("{$detail}1")[2];
-    assert(str_contains($corps, 'Confiée à <strong>Équipe Voirie Nord</strong>') && !str_contains($corps, 'controleur=mission'));
+    assert(str_contains($corps, 'Confiée à <strong>Équipe Voirie Nord</strong>') && !str_contains($corps, 'Réattribuer'));
     assert(!str_contains(req("{$detail}2")[2], 'Attribuer à une équipe'));
     deconnecter();
 }
