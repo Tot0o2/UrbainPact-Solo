@@ -7,6 +7,7 @@
  *
  * Attribuer passe le signalement « en cours », annuler le remet « non traité », clôturer le passe « résolu ».
  */
+/** Missions. La direction attribue un signalement à une équipe compétente, liste les missions, */
 class ControllerMission extends Controller
 {
     /** Règles de validation côté serveur du formulaire (voir Validator). */
@@ -126,6 +127,7 @@ class ControllerMission extends Controller
 
     /**
      * Valide l'équipe envoyée et la met dans $m.
+     * @param Mission $m mission créée ou modifiée
      * @param Equipe[] $equipes équipes compétentes pour la catégorie du signalement
      * @return array erreurs par champ (vide si tout est valide)
      */

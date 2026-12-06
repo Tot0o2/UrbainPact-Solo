@@ -6,6 +6,7 @@
  * Droits : celui qui peut voir le signalement voit ses photos ; celui qui peut le modifier
  * (l'auteur tant qu'il est non traité, ou la direction) ajoute et supprime ses photos.
  */
+/** Photos d'un signalement : ajouter, voir, supprimer. */
 class ControllerPhoto extends Controller
 {
     /** Envoie une photo (POST multipart + jeton anti-CSRF) sur le signalement id de l'URL. */

@@ -3,8 +3,10 @@
  * @file vote.dao.php
  * @brief Accès à la table vote. Les triggers de la base recalculent signalement.nb_votes à chaque écriture.
  */
+/** Accès à la table vote. Les triggers de la base recalculent signalement.nb_votes à chaque écriture. */
 class VoteDao
 {
+    /** Connexion à la base. */
     private PDO $pdo;
 
     /** @param PDO|null $pdo connexion, par défaut celle du Singleton Bd */

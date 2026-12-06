@@ -4,8 +4,10 @@
  * @brief Accès aux tables equipe, competence (catégories de l'équipe) et agent (membres de l'équipe).
  * Chaque écriture touche plusieurs tables : elle se fait dans une transaction.
  */
+/** Accès aux tables equipe, competence (catégories de l'équipe) et agent (membres de l'équipe). */
 class EquipeDao
 {
+    /** Connexion à la base. */
     private PDO $pdo;
 
     /** @param PDO|null $pdo connexion, par défaut celle du Singleton Bd */
@@ -133,6 +135,7 @@ class EquipeDao
     /**
      * Charge les équipes puis leurs compétences et leurs agents : trois requêtes en tout, pas trois par équipe.
      * @param string $where condition écrite dans cette classe, jamais une saisie
+     * @param array $params valeurs des paramètres nommés de $where (requête préparée)
      * @return Equipe[]
      */
     private function charger(string $where, array $params = []): array

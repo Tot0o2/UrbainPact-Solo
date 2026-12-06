@@ -5,14 +5,17 @@
  * Attribuer, annuler ou clôturer une mission change aussi le statut du signalement : les deux écritures,
  * et les lignes d'historique qui les racontent (HistoriqueDao), se font dans une transaction.
  */
+/** Accès à la table mission, avec l'équipe et le signalement concernés. */
 class MissionDao
 {
+    /** Début des requêtes de lecture : la mission avec son équipe, le titre et la catégorie du signalement. */
     private const SELECT = 'SELECT m.id, m.statut, m.date_attribution, m.date_cloture, m.signalement_id, m.utilisateur_id,
             e.id AS equipe_id, e.nom AS equipe_nom, s.titre, c.libelle
         FROM mission m
         JOIN equipe e ON e.id = m.equipe_id
         JOIN signalement s ON s.id = m.signalement_id
         JOIN categorie c ON c.id = s.categorie_id';
+    /** Connexion à la base. */
     private PDO $pdo;
 
     /** @param PDO|null $pdo connexion, par défaut celle du Singleton Bd */
@@ -66,6 +69,8 @@ class MissionDao
 
     /**
      * Fait passer la mission de $ancien au statut de $m. La clôture la date et passe le signalement « résolu ».
+     * @param Mission $m mission portant le nouveau statut
+     * @param string $ancien statut lu avant le changement
      * @param int $utilisateurId l'agent qui fait le changement, pour l'historique
      * @return bool false (et rien n'est écrit) si la mission n'est plus au statut $ancien (deux clics, réattribuée, annulée)
      */
@@ -127,6 +132,7 @@ class MissionDao
 
     /**
      * Annule la mission (la supprime) et remet son signalement « non traité ».
+     * @param Mission $m mission à annuler
      * @param int $utilisateurId le membre de la direction qui annule, pour l'historique
      * @return bool false (et rien n'est écrit) si la mission est clôturée ou n'existe plus
      */

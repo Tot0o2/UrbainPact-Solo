@@ -1,0 +1,722 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "https://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="fr">
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=11"/>
+<meta name="generator" content="Doxygen 1.9.8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>UrbainPact: UrbainPact</title>
+<link href="tabs.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="dynsections.js"></script>
+<link href="search/search.css" rel="stylesheet" type="text/css"/>
+<script type="text/javascript" src="search/searchdata.js"></script>
+<script type="text/javascript" src="search/search.js"></script>
+<link href="doxygen.css" rel="stylesheet" type="text/css" />
+</head>
+<body>
+<div id="top"><!-- do not remove this div, it is closed by doxygen! -->
+<div id="titlearea">
+<table cellspacing="0" cellpadding="0">
+ <tbody>
+ <tr id="projectrow">
+  <td id="projectalign">
+   <div id="projectname">UrbainPact
+   </div>
+   <div id="projectbrief">Signalement citoyen des problèmes urbains</div>
+  </td>
+ </tr>
+ </tbody>
+</table>
+</div>
+<!-- end header part -->
+<!-- Généré par Doxygen 1.9.8 -->
+<script type="text/javascript">
+/* @license magnet:?xt=urn:btih:d3d9a9a6595521f9666a5e94cc830dab83b65699&amp;dn=expat.txt MIT */
+var searchBox = new SearchBox("searchBox", "search/",'.html');
+/* @license-end */
+</script>
+<script type="text/javascript" src="menudata.js"></script>
+<script type="text/javascript" src="menu.js"></script>
+<script type="text/javascript">
+/* @license magnet:?xt=urn:btih:d3d9a9a6595521f9666a5e94cc830dab83b65699&amp;dn=expat.txt MIT */
+$(function() {
+  initMenu('',true,false,'search.php','Recherche');
+  $(document).ready(function() { init_search(); });
+});
+/* @license-end */
+</script>
+<div id="main-nav"></div>
+</div><!-- top -->
+<!-- window showing the filter options -->
+<div id="MSearchSelectWindow"
+     onmouseover="return searchBox.OnSearchSelectShow()"
+     onmouseout="return searchBox.OnSearchSelectHide()"
+     onkeydown="return searchBox.OnSearchSelectKey(event)">
+</div>
+
+<!-- iframe showing the search results (closed by default) -->
+<div id="MSearchResultsWindow">
+<div id="MSearchResults">
+<div class="SRPage">
+<div id="SRIndex">
+<div id="SRResults"></div>
+<div class="SRStatus" id="Loading">Chargement...</div>
+<div class="SRStatus" id="Searching">Recherche...</div>
+<div class="SRStatus" id="NoMatches">Aucune correspondance</div>
+</div>
+</div>
+</div>
+</div>
+
+<div><div class="header">
+  <div class="headertitle"><div class="title">UrbainPact </div></div>
+</div><!--header-->
+<div class="contents">
+<div class="textblock"><p><a class="anchor" id="md_README"></a> Application web de signalement citoyen : les habitants signalent des problèmes urbains géolocalisés et votent pour eux, la direction attribue des missions aux équipes municipales, et les agents suivent leur résolution.</p>
+<p>Projet SAÉ 3.01, BUT Informatique, IUT de Bayonne.</p>
+<h1><a class="anchor" id="autotoc_md1"></a>
+Fonctionnalités par rôle</h1>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">Rôle   </th><th class="markdownTableHeadNone">Ce qu'il peut faire    </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Visiteur (non connecté)   </td><td class="markdownTableBodyNone">Voir la liste, la carte et le détail des signalements approuvés, filtrer la liste, s'inscrire, se connecter.    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">Citoyen   </td><td class="markdownTableBodyNone">Tout ce que fait le visiteur, plus : créer un signalement avec sa position sur la carte et jusqu'à 5 photos, modifier ou supprimer les siens tant qu'ils ne sont pas traités, voter pour ou contre les signalements des autres, suivre l'avancement des siens (mission, statut, historique).    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Direction   </td><td class="markdownTableBodyNone">Voir tous les signalements, les modifier, les approuver ou les supprimer ; gérer les équipes (compétences et agents) ; attribuer un signalement à une équipe compétente, réattribuer ou annuler la mission ; voir la liste des utilisateurs et l'auteur de chaque changement de statut.    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">Agent   </td><td class="markdownTableBodyNone">Voir tous les signalements ; sur la page « Mes missions », faire avancer les missions de son équipe (attribuée → en cours → clôturée). La clôture passe le signalement « résolu ».   </td></tr>
+</table>
+<p>Un agent ne vote pas et ne crée pas de signalement ; un citoyen n'attribue pas de mission. Une page interdite renvoie une erreur 403, une page inexistante une erreur 404.</p>
+<h1><a class="anchor" id="autotoc_md2"></a>
+Technologies</h1>
+<ul>
+<li>PHP 8.1+ orienté objet, sans framework</li>
+<li>Twig 3 (installé avec Composer) pour les vues</li>
+<li>Bootstrap 5 et DataTables (CDN)</li>
+<li>Leaflet 1.9 (CDN) et les tuiles OpenStreetMap pour les cartes, sans clé API</li>
+<li>MySQL via PDO et requêtes préparées</li>
+<li>Doxygen pour la documentation</li>
+</ul>
+<h1><a class="anchor" id="autotoc_md3"></a>
+Architecture</h1>
+<p>MVC simplifié avec un point d'entrée unique : <code><a class="el" href="index_8php.html" title="Point d&#39;entrée unique : index.php?controleur=xxx&amp;methode=yyy.">index.php</a>?controleur=xxx&amp;methode=yyy</code>.</p>
+<div class="fragment"><div class="line">index.php                  point d&#39;entrée unique</div>
+<div class="line">include.php                autoload Composer, config, Twig</div>
+<div class="line">classes/</div>
+<div class="line">  validator.class.php           validation serveur d&#39;un formulaire par tableau de règles</div>
+<div class="line">  controllers/</div>
+<div class="line">    controller.class.php          classe mère des contrôleurs</div>
+<div class="line">    controller_factory.class.php  instancie le contrôleur demandé</div>
+<div class="line">    controller_accueil.class.php  page d&#39;accueil</div>
+<div class="line">    controller_utilisateur.class.php  connexion, déconnexion, inscription, liste (direction)</div>
+<div class="line">    controller_signalement.class.php  CRUD des signalements selon le rôle</div>
+<div class="line">    controller_photo.class.php    ajout, affichage et suppression des photos d&#39;un signalement</div>
+<div class="line">    controller_vote.class.php     vote +1 / -1 des citoyens</div>
+<div class="line">    controller_equipe.class.php   CRUD des équipes, leurs compétences et leurs agents (direction)</div>
+<div class="line">    controller_mission.class.php  attribution des signalements aux équipes (direction), suivi du statut (agents)</div>
+<div class="line">  modeles/</div>
+<div class="line">    bd.class.php                  connexion PDO (Singleton)</div>
+<div class="line">    utilisateur.class.php / utilisateur.dao.php   utilisateur et son DAO</div>
+<div class="line">    categorie.class.php / categorie.dao.php       catégorie et son DAO</div>
+<div class="line">    signalement.class.php / signalement.dao.php   signalement (avec sa catégorie) et son DAO</div>
+<div class="line">    photo.class.php / photo.dao.php               photo d&#39;un signalement et son DAO</div>
+<div class="line">    vote.class.php / vote.dao.php                 vote d&#39;un citoyen sur un signalement et son DAO</div>
+<div class="line">    equipe.class.php / equipe.dao.php             équipe (avec ses compétences et ses agents) et son DAO</div>
+<div class="line">    mission.class.php / mission.dao.php           mission (signalement confié à une équipe) et son DAO</div>
+<div class="line">    historique.class.php / historique.dao.php     changement de statut d&#39;un signalement ou de sa mission, et son DAO</div>
+<div class="line">templates/                 vues Twig, héritant de base_template.html.twig</div>
+<div class="line">  base_template.html.twig, macros.html.twig (champ de formulaire), accueil, erreur</div>
+<div class="line">  utilisateur/             connexion, inscription, lister</div>
+<div class="line">  signalement/             lister, afficher, formulaire</div>
+<div class="line">  equipe/                  lister, afficher, formulaire</div>
+<div class="line">  mission/                 lister, formulaire, mes_missions</div>
+<div class="line">uploads/                   photos envoyées (accès direct interdit par uploads/.htaccess, non versionnées)</div>
+<div class="line">config/config.example.json modèle de configuration (accès BDD) ; config/.htaccess en interdit l&#39;accès par le web</div>
+<div class="line">sql/schema.sql             création des tables et triggers</div>
+<div class="line">sql/donnees_test.sql       jeu de données de test</div>
+<div class="line">tests/test_dao.php         vérification des DAO sur la base de test</div>
+<div class="line">tests/test_connexion.php   vérification de la connexion, des rôles et de l&#39;inscription</div>
+<div class="line">tests/test_validator.php   vérification de la classe Validator</div>
+<div class="line">tests/test_signalement.php vérification du CRUD des signalements et des droits</div>
+<div class="line">tests/test_photo.php       vérification de l&#39;envoi des photos, de leurs contrôles et des droits</div>
+<div class="line">tests/test_vote.php        vérification du vote, du score, du tri par priorité et des droits</div>
+<div class="line">tests/test_equipe.php      vérification du CRUD des équipes, des compétences, des agents et des droits</div>
+<div class="line">tests/test_mission.php     vérification de l&#39;attribution, de la réattribution, de l&#39;annulation et des droits</div>
+<div class="line">tests/test_suivi.php       vérification du suivi des missions par les agents, du statut du signalement et des droits</div>
+<div class="line">tests/test_filtres_historique.php  vérification des filtres de la liste et de l&#39;historique des statuts</div>
+<div class="line">tests/http.php             outils communs aux tests HTTP</div>
+<div class="line">css/  js/                  styles et scripts (js/carte.js : cartes Leaflet)</div>
+<div class="line">Doxyfile                   configuration de Doxygen</div>
+<div class="line">docs/html/                 documentation générée par Doxygen (ouvrir docs/html/index.html)</div>
+</div><!-- fragment --><h2><a class="anchor" id="autotoc_md4"></a>
+Diagramme de classes (modèle)</h2>
+<div class="fragment"><div class="line">classDiagram</div>
+<div class="line">    class Bd {</div>
+<div class="line">        -Bd instance$</div>
+<div class="line">        -PDO pdo</div>
+<div class="line">        -__construct()</div>
+<div class="line">        -__clone()</div>
+<div class="line">        +__wakeup()</div>
+<div class="line">        +getInstance()$ Bd</div>
+<div class="line">        +getConnexion() PDO</div>
+<div class="line">    }</div>
+<div class="line">    class Utilisateur {</div>
+<div class="line">        -int id</div>
+<div class="line">        -string nom</div>
+<div class="line">        -string prenom</div>
+<div class="line">        -string email</div>
+<div class="line">        -string motDePasse</div>
+<div class="line">        -string ville</div>
+<div class="line">        -string role</div>
+<div class="line">    }</div>
+<div class="line">    class Categorie {</div>
+<div class="line">        -int id</div>
+<div class="line">        -string libelle</div>
+<div class="line">    }</div>
+<div class="line">    class UtilisateurDao {</div>
+<div class="line">        +findAll() Utilisateur[]</div>
+<div class="line">        +findById(int id) Utilisateur</div>
+<div class="line">        +findByEmail(string email) Utilisateur</div>
+<div class="line">        +findByRole(string role) Utilisateur[]</div>
+<div class="line">        +insert(Utilisateur u)</div>
+<div class="line">        -findOne(string condition, valeur) Utilisateur</div>
+<div class="line">        -hydrate(array ligne) Utilisateur</div>
+<div class="line">    }</div>
+<div class="line">    class CategorieDao {</div>
+<div class="line">        +findAll() Categorie[]</div>
+<div class="line">        +findById(int id) Categorie</div>
+<div class="line">        -hydrate(array ligne) Categorie</div>
+<div class="line">    }</div>
+<div class="line">    class Signalement {</div>
+<div class="line">        +STATUTS$</div>
+<div class="line">        -int id</div>
+<div class="line">        -string titre</div>
+<div class="line">        -string description</div>
+<div class="line">        -string latitude</div>
+<div class="line">        -string longitude</div>
+<div class="line">        -Categorie categorie</div>
+<div class="line">        -int utilisateurId</div>
+<div class="line">        -string statut</div>
+<div class="line">        -int nbVotes</div>
+<div class="line">        -bool approuve</div>
+<div class="line">        -string dateCreation</div>
+<div class="line">        -string dateResolution</div>
+<div class="line">        -string auteur</div>
+<div class="line">        +estVisiblePar(array u) bool</div>
+<div class="line">        +estModifiablePar(array u) bool</div>
+<div class="line">    }</div>
+<div class="line">    class Photo {</div>
+<div class="line">        +TYPES$</div>
+<div class="line">        +TAILLE_MAX$</div>
+<div class="line">        +MAX_PAR_SIGNALEMENT$</div>
+<div class="line">        -int id</div>
+<div class="line">        -string chemin</div>
+<div class="line">        -string dateAjout</div>
+<div class="line">        -int signalementId</div>
+<div class="line">        +getFichier() string</div>
+<div class="line">        +getTypeMime() string</div>
+<div class="line">        +nomAleatoire(string typeMime)$ string</div>
+<div class="line">    }</div>
+<div class="line">    class PhotoDao {</div>
+<div class="line">        +findBySignalement(int signalementId) Photo[]</div>
+<div class="line">        +findById(int id) Photo</div>
+<div class="line">        +insert(Photo p)</div>
+<div class="line">        +delete(int id)</div>
+<div class="line">        -hydrate(array l) Photo</div>
+<div class="line">    }</div>
+<div class="line">    class ControllerPhoto {</div>
+<div class="line">        +ajouter()</div>
+<div class="line">        +voir()</div>
+<div class="line">        +supprimer()</div>
+<div class="line">        -chargerSignalement(int id) Signalement</div>
+<div class="line">        -exigerModifiable(array u, Signalement s)</div>
+<div class="line">    }</div>
+<div class="line">    class Vote {</div>
+<div class="line">        +VALEURS$</div>
+<div class="line">        -int id</div>
+<div class="line">        -int valeur</div>
+<div class="line">        -int utilisateurId</div>
+<div class="line">        -int signalementId</div>
+<div class="line">        -string dateVote</div>
+<div class="line">    }</div>
+<div class="line">    class VoteDao {</div>
+<div class="line">        +find(int utilisateurId, int signalementId) Vote</div>
+<div class="line">        +enregistrer(Vote v)</div>
+<div class="line">        +delete(int utilisateurId, int signalementId)</div>
+<div class="line">    }</div>
+<div class="line">    class ControllerVote {</div>
+<div class="line">        +voter()</div>
+<div class="line">    }</div>
+<div class="line">    class Equipe {</div>
+<div class="line">        -int id</div>
+<div class="line">        -string nom</div>
+<div class="line">        -string service</div>
+<div class="line">        -Categorie[] categories</div>
+<div class="line">        -Utilisateur[] agents</div>
+<div class="line">    }</div>
+<div class="line">    class EquipeDao {</div>
+<div class="line">        +findAll() Equipe[]</div>
+<div class="line">        +findById(int id) Equipe</div>
+<div class="line">        +findByCompetence(int categorieId) Equipe[]</div>
+<div class="line">        +findIdByAgent(int agentId) int</div>
+<div class="line">        +nomPris(string nom, int saufId) bool</div>
+<div class="line">        +equipesDesAgents() array</div>
+<div class="line">        +insert(Equipe e)</div>
+<div class="line">        +update(Equipe e)</div>
+<div class="line">        +delete(int id) bool</div>
+<div class="line">        -ecrireLiens(Equipe e)</div>
+<div class="line">        -transaction(callable f)</div>
+<div class="line">        -charger(string where, array params) Equipe[]</div>
+<div class="line">    }</div>
+<div class="line">    class ControllerEquipe {</div>
+<div class="line">        +lister()</div>
+<div class="line">        +afficher()</div>
+<div class="line">        +creer()</div>
+<div class="line">        +modifier()</div>
+<div class="line">        +supprimer()</div>
+<div class="line">        -traiterFormulaire(Equipe e, array categories, array agents) array</div>
+<div class="line">        -choisir(string champ, array permis) array</div>
+<div class="line">        -charger() Equipe</div>
+<div class="line">        -formulaire(Equipe e)</div>
+<div class="line">    }</div>
+<div class="line">    class Mission {</div>
+<div class="line">        +STATUTS$</div>
+<div class="line">        +SUIVANT$</div>
+<div class="line">        -int id</div>
+<div class="line">        -int signalementId</div>
+<div class="line">        -Equipe equipe</div>
+<div class="line">        -int utilisateurId</div>
+<div class="line">        -string statut</div>
+<div class="line">        -string dateAttribution</div>
+<div class="line">        -string dateCloture</div>
+<div class="line">        -string titreSignalement</div>
+<div class="line">        -string categorie</div>
+<div class="line">        +estActive() bool</div>
+<div class="line">        +statutSuivant() string</div>
+<div class="line">    }</div>
+<div class="line">    class MissionDao {</div>
+<div class="line">        +findAll() Mission[]</div>
+<div class="line">        +findById(int id) Mission</div>
+<div class="line">        +findActive(int signalementId) Mission</div>
+<div class="line">        +findBySignalement(int signalementId) Mission</div>
+<div class="line">        +findByEquipe(int equipeId) Mission[]</div>
+<div class="line">        +changerStatut(Mission m, string ancien, int utilisateurId) bool</div>
+<div class="line">        +insert(Mission m) bool</div>
+<div class="line">        +update(Mission m)</div>
+<div class="line">        +delete(Mission m, int utilisateurId) bool</div>
+<div class="line">        -historiser(int signalementId, string objet, string statut, int utilisateurId)</div>
+<div class="line">        -transaction(callable f) bool</div>
+<div class="line">        -hydrate(array l) Mission</div>
+<div class="line">    }</div>
+<div class="line">    class ControllerMission {</div>
+<div class="line">        +lister()</div>
+<div class="line">        +mesMissions()</div>
+<div class="line">        +changerStatut()</div>
+<div class="line">        +creer()</div>
+<div class="line">        +modifier()</div>
+<div class="line">        +supprimer()</div>
+<div class="line">        -formulaire(Mission m, Signalement s)</div>
+<div class="line">        -traiterFormulaire(Mission m, array equipes) array</div>
+<div class="line">        -chargerSignalement(int id) Signalement</div>
+<div class="line">        -chargerActive() Mission</div>
+<div class="line">    }</div>
+<div class="line">    class Historique {</div>
+<div class="line">        +OBJETS$</div>
+<div class="line">        -int id</div>
+<div class="line">        -int signalementId</div>
+<div class="line">        -string objet</div>
+<div class="line">        -string statut</div>
+<div class="line">        -int utilisateurId</div>
+<div class="line">        -string dateChangement</div>
+<div class="line">        -string auteur</div>
+<div class="line">        +getLibelle() string</div>
+<div class="line">    }</div>
+<div class="line">    class HistoriqueDao {</div>
+<div class="line">        +findBySignalement(int signalementId) Historique[]</div>
+<div class="line">        +insert(Historique h)</div>
+<div class="line">    }</div>
+<div class="line">    class SignalementDao {</div>
+<div class="line">        +findAll(bool tous, int utilisateurId, array filtres) Signalement[]</div>
+<div class="line">        +findById(int id) Signalement</div>
+<div class="line">        +insert(Signalement s)</div>
+<div class="line">        +update(Signalement s)</div>
+<div class="line">        +delete(int id)</div>
+<div class="line">        -champsModifiables(Signalement s) array</div>
+<div class="line">        -hydrate(array l) Signalement</div>
+<div class="line">    }</div>
+<div class="line">    class ControllerSignalement {</div>
+<div class="line">        +lister()</div>
+<div class="line">        +afficher()</div>
+<div class="line">        +creer()</div>
+<div class="line">        +modifier()</div>
+<div class="line">        +supprimer()</div>
+<div class="line">        -traiterFormulaire(Signalement s, bool moderation) array</div>
+<div class="line">        -chargerVisible() Signalement</div>
+<div class="line">        -afficherFormulaire(Signalement s, array erreurs, bool moderation)</div>
+<div class="line">        -exigerModifiable(array u, Signalement s)</div>
+<div class="line">    }</div>
+<div class="line">    class Controller {</div>
+<div class="line">        #FilesystemLoader loader</div>
+<div class="line">        #Environment twig</div>
+<div class="line">        #array get</div>
+<div class="line">        #array post</div>
+<div class="line">        +call(string methode)</div>
+<div class="line">        #rediriger(string url)</div>
+<div class="line">        #exigerRole(string... roles) array</div>
+<div class="line">        #verifierCsrf()</div>
+<div class="line">        #getPdo() PDO</div>
+<div class="line">    }</div>
+<div class="line">    class ControllerAccueil {</div>
+<div class="line">        +afficher()</div>
+<div class="line">    }</div>
+<div class="line">    class ControllerFactory {</div>
+<div class="line">        +getController(string controleur, loader, twig)$ Controller</div>
+<div class="line">    }</div>
+<div class="line">    class ControllerUtilisateur {</div>
+<div class="line">        +connexion()</div>
+<div class="line">        +deconnexion()</div>
+<div class="line">        +inscription()</div>
+<div class="line">        +lister()</div>
+<div class="line">        -validerInscription(array d, string mdp, string confirmation) array</div>
+<div class="line">        -connecter(Utilisateur u)</div>
+<div class="line">    }</div>
+<div class="line">    class Validator {</div>
+<div class="line">        -array regles</div>
+<div class="line">        -array messagesErreurs</div>
+<div class="line">        +valider(array donnees) bool</div>
+<div class="line">        +getMessagesErreurs() array</div>
+<div class="line">        -validerChamp(string valeur, array regles) string</div>
+<div class="line">        -validerFichier(array f, array regles) string</div>
+<div class="line">    }</div>
+<div class="line">    ControllerFactory ..&gt; Controller : instancie</div>
+<div class="line">    Controller &lt;|-- ControllerAccueil</div>
+<div class="line">    Controller &lt;|-- ControllerUtilisateur</div>
+<div class="line">    Controller &lt;|-- ControllerSignalement</div>
+<div class="line">    Controller &lt;|-- ControllerPhoto</div>
+<div class="line">    Controller &lt;|-- ControllerVote</div>
+<div class="line">    Controller &lt;|-- ControllerEquipe</div>
+<div class="line">    Controller &lt;|-- ControllerMission</div>
+<div class="line">    ControllerMission ..&gt; Validator</div>
+<div class="line">    ControllerMission ..&gt; MissionDao</div>
+<div class="line">    ControllerMission ..&gt; EquipeDao</div>
+<div class="line">    ControllerMission ..&gt; SignalementDao</div>
+<div class="line">    ControllerSignalement ..&gt; MissionDao</div>
+<div class="line">    ControllerSignalement ..&gt; HistoriqueDao</div>
+<div class="line">    MissionDao ..&gt; HistoriqueDao</div>
+<div class="line">    HistoriqueDao ..&gt; Historique</div>
+<div class="line">    HistoriqueDao ..&gt; Bd</div>
+<div class="line">    Historique &quot;0..*&quot; --&gt; &quot;1&quot; Signalement : signalement</div>
+<div class="line">    Historique &quot;0..*&quot; --&gt; &quot;1&quot; Utilisateur : auteur</div>
+<div class="line">    MissionDao ..&gt; Mission</div>
+<div class="line">    MissionDao ..&gt; Bd</div>
+<div class="line">    Mission &quot;0..*&quot; --&gt; &quot;1&quot; Signalement : signalement</div>
+<div class="line">    Mission &quot;0..*&quot; --&gt; &quot;1&quot; Equipe : équipe</div>
+<div class="line">    ControllerEquipe ..&gt; Validator</div>
+<div class="line">    ControllerEquipe ..&gt; EquipeDao</div>
+<div class="line">    ControllerEquipe ..&gt; CategorieDao</div>
+<div class="line">    ControllerEquipe ..&gt; UtilisateurDao</div>
+<div class="line">    EquipeDao ..&gt; Equipe</div>
+<div class="line">    EquipeDao ..&gt; Bd</div>
+<div class="line">    Equipe &quot;0..*&quot; --&gt; &quot;1..*&quot; Categorie : compétences</div>
+<div class="line">    Equipe &quot;0..1&quot; --&gt; &quot;0..*&quot; Utilisateur : agents</div>
+<div class="line">    ControllerVote ..&gt; Validator</div>
+<div class="line">    ControllerVote ..&gt; VoteDao</div>
+<div class="line">    ControllerVote ..&gt; SignalementDao</div>
+<div class="line">    ControllerSignalement ..&gt; VoteDao</div>
+<div class="line">    VoteDao ..&gt; Vote</div>
+<div class="line">    VoteDao ..&gt; Bd</div>
+<div class="line">    Vote &quot;0..*&quot; --&gt; &quot;1&quot; Signalement : signalement</div>
+<div class="line">    Vote &quot;0..*&quot; --&gt; &quot;1&quot; Utilisateur : citoyen</div>
+<div class="line">    ControllerPhoto ..&gt; Validator</div>
+<div class="line">    ControllerPhoto ..&gt; PhotoDao</div>
+<div class="line">    ControllerPhoto ..&gt; SignalementDao</div>
+<div class="line">    ControllerSignalement ..&gt; PhotoDao</div>
+<div class="line">    PhotoDao ..&gt; Photo</div>
+<div class="line">    PhotoDao ..&gt; Bd</div>
+<div class="line">    Photo &quot;0..*&quot; --&gt; &quot;1&quot; Signalement : signalement</div>
+<div class="line">    ControllerSignalement ..&gt; Validator</div>
+<div class="line">    ControllerSignalement ..&gt; SignalementDao</div>
+<div class="line">    ControllerSignalement ..&gt; CategorieDao</div>
+<div class="line">    SignalementDao ..&gt; Signalement</div>
+<div class="line">    SignalementDao ..&gt; Bd</div>
+<div class="line">    Signalement &quot;0..*&quot; --&gt; &quot;1&quot; Categorie : catégorie</div>
+<div class="line">    ControllerUtilisateur ..&gt; Validator</div>
+<div class="line">    ControllerUtilisateur ..&gt; UtilisateurDao</div>
+<div class="line">    UtilisateurDao ..&gt; Utilisateur</div>
+<div class="line">    CategorieDao ..&gt; Categorie</div>
+<div class="line">    UtilisateurDao ..&gt; Bd</div>
+<div class="line">    CategorieDao ..&gt; Bd</div>
+</div><!-- fragment --><h2><a class="anchor" id="autotoc_md5"></a>
+Connexion et rôles</h2>
+<ul>
+<li><code><a class="el" href="index_8php.html" title="Point d&#39;entrée unique : index.php?controleur=xxx&amp;methode=yyy.">index.php</a>?controleur=utilisateur&amp;methode=connexion</code> : connexion par email et mot de passe (<code>password_verify</code>). La session garde l'id, le prénom, le nom et le rôle ; son identifiant est régénéré à la connexion.</li>
+<li><code>methode=inscription</code> : création d'un compte citoyen, mot de passe haché avec <code>password_hash</code>. Le rôle n'est jamais lu dans le formulaire. Validation côté client en HTML5 (types, <code>required</code>, <code>minlength</code>/<code>maxlength</code>, <code>pattern</code>, <code>placeholder</code> et <code>title</code> pour guider) et côté serveur avec la classe <code><a class="el" href="classValidator.html" title="Validation côté serveur des données d&#39;un formulaire à partir d&#39;un tableau de règles.">Validator</a></code> (règles <code>obligatoire</code>, <code>longueur_min</code>, <code>longueur_max</code>, <code>format</code>), plus l'unicité de l'email et la confirmation du mot de passe. Les erreurs serveur s'affichent sous chaque champ.</li>
+<li><code>methode=deconnexion</code> : en POST uniquement, depuis le bouton de la barre de navigation.</li>
+<li>Dans un contrôleur, &lsquo;$this-&gt;exigerRole('direction&rsquo;)<code>réserve une page : un visiteur est envoyé vers la connexion, un autre rôle reçoit une erreur 403. Sans argument, elle accepte tout utilisateur connecté.</code></li>
+<li><code>Chaque formulaire POST contient un champ caché</code>csrf<code>qui vaut</code>{{ csrf }}<code>, et le contrôleur appelle</code>$this-&gt;verifierCsrf()<code>avant de traiter les données.</code></li>
+<li><code>Dans les vues,</code>utilisateur<code>(ou</code>null` pour un visiteur) donne l'utilisateur connecté : la barre de navigation s'adapte à son rôle.</li>
+</ul>
+<h2><a class="anchor" id="autotoc_md6"></a>
+Signalements</h2>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">Action   </th><th class="markdownTableHeadNone">URL (<code><a class="el" href="index_8php.html" title="Point d&#39;entrée unique : index.php?controleur=xxx&amp;methode=yyy.">index.php</a>?controleur=signalement&amp;methode=…</code>)   </th><th class="markdownTableHeadNone">Qui    </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Lister (DataTables)   </td><td class="markdownTableBodyNone"><code>lister</code>   </td><td class="markdownTableBodyNone">tout le monde : les approuvés ; un citoyen voit aussi les siens en attente ; agents et direction voient tout    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">Voir le détail   </td><td class="markdownTableBodyNone"><code>afficher&amp;id=N</code>   </td><td class="markdownTableBodyNone">mêmes règles ; un signalement non visible renvoie 404    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Créer   </td><td class="markdownTableBodyNone"><code>creer</code>   </td><td class="markdownTableBodyNone">citoyen    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">Modifier   </td><td class="markdownTableBodyNone"><code>modifier&amp;id=N</code>   </td><td class="markdownTableBodyNone">l'auteur tant que le statut est « non traité », ou la direction (qui peut aussi l'approuver)    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Supprimer   </td><td class="markdownTableBodyNone"><code>supprimer&amp;id=N</code> (POST + CSRF)   </td><td class="markdownTableBodyNone">mêmes droits que la modification   </td></tr>
+</table>
+<ul>
+<li>Relation 1-N : un signalement a une catégorie, choisie dans une liste déroulante remplie par <code><a class="el" href="classCategorieDao.html" title="Accès à la table categorie.">CategorieDao</a></code> ; le serveur vérifie qu'elle existe.</li>
+<li>Validation HTML5 (<code>required</code>, <code>minlength</code>/<code>maxlength</code>, <code>type="number"</code> avec <code>min</code>/<code>max</code>/<code>step</code>, <code>placeholder</code>, <code>title</code>, texte d'aide) et serveur avec <code><a class="el" href="classValidator.html" title="Validation côté serveur des données d&#39;un formulaire à partir d&#39;un tableau de règles.">Validator</a></code> (règles <code>valeur_min</code>/<code>valeur_max</code> ajoutées pour la latitude et la longitude).</li>
+<li>Un nouveau signalement est « non traité » et « en attente » jusqu'à son approbation par la direction. Il passe « en cours » quand la direction l'attribue à une équipe (voir Missions).</li>
+<li>Les règles de visibilité et de modification sont dans <code><a class="el" href="classSignalement.html#a119aeefa0938f94295bb571a70b85ec8">Signalement::estVisiblePar()</a></code> et <code>estModifiablePar()</code>, partagées avec les photos.</li>
+</ul>
+<h2><a class="anchor" id="autotoc_md7"></a>
+Carte</h2>
+<ul>
+<li>La page <code>lister</code> affiche au-dessus du tableau une carte centrée sur Bayonne avec un marqueur par signalement de la liste : mêmes données, donc mêmes droits que le tableau. La popup donne le titre (lien vers le détail) et la catégorie.</li>
+<li>Dans le formulaire de création ou de modification, un clic sur la carte remplit la latitude et la longitude (6 décimales) ; une saisie à la main déplace le marqueur. Les champs gardent leur validation HTML5 et serveur.</li>
+<li>Anti-XSS : Twig échappe le JSON des points dans l'attribut <code>data-points</code>, et <code>js/carte.js</code> construit les popups avec <code>textContent</code>, jamais en HTML.</li>
+<li>Leaflet est chargé depuis jsDelivr avec un contrôle d'intégrité (<code>integrity</code>), seulement sur les pages qui ont une carte (macros <code>leaflet_css</code> et <code>leaflet_js</code> de <code>templates/macros.html.twig</code>).</li>
+<li>Tuiles : <code>tile.openstreetmap.org</code>, données © contributeurs OpenStreetMap sous licence ODbL. L'attribution reste visible en bas de la carte, comme l'exige la <a href="https://operations.osmfoundation.org/policies/tiles/">politique d'usage des tuiles</a>, qui convient à un trafic faible comme celui de ce projet.</li>
+</ul>
+<h2><a class="anchor" id="autotoc_md8"></a>
+Photos</h2>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">Action   </th><th class="markdownTableHeadNone">URL (<code><a class="el" href="index_8php.html" title="Point d&#39;entrée unique : index.php?controleur=xxx&amp;methode=yyy.">index.php</a>?controleur=photo&amp;methode=…</code>)   </th><th class="markdownTableHeadNone">Qui    </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Ajouter   </td><td class="markdownTableBodyNone"><code>ajouter&amp;id=N</code> (POST multipart + CSRF, N = signalement), formulaire sur le détail   </td><td class="markdownTableBodyNone">ceux qui peuvent modifier le signalement    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">Voir   </td><td class="markdownTableBodyNone"><code>voir&amp;id=N</code> (N = photo)   </td><td class="markdownTableBodyNone">ceux qui voient le signalement ; sinon 404    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Supprimer   </td><td class="markdownTableBodyNone"><code>supprimer&amp;id=N</code> (POST + CSRF)   </td><td class="markdownTableBodyNone">ceux qui peuvent modifier le signalement   </td></tr>
+</table>
+<ul>
+<li>Relation 1-N : un signalement a jusqu'à 5 photos (<code><a class="el" href="classPhoto.html#ab6174b126bfb1aa610aaa8ddff22d65a" title="Nombre maximal de photos par signalement.">Photo::MAX_PAR_SIGNALEMENT</a></code>).</li>
+<li>Contrôles serveur avec <code><a class="el" href="classValidator.html" title="Validation côté serveur des données d&#39;un formulaire à partir d&#39;un tableau de règles.">Validator</a></code> (règles <code>taille_max</code> et <code>types_mime</code> ajoutées pour les fichiers) : 5 Mo au maximum, JPEG, PNG ou WebP. Le type est lu dans le contenu du fichier (<code>finfo</code>), pas dans son nom ni dans le type annoncé par le navigateur. Côté client : <code>accept</code>, <code>required</code>, texte d'aide, et un message si le fichier dépasse 5 Mo (<code>js/script.js</code>).</li>
+<li>Le fichier est enregistré avec <code>move_uploaded_file</code> sous un nom aléatoire (32 caractères hexadécimaux) et une extension déduite du type réel : rien du nom envoyé n'est gardé, donc pas de <code>.php</code> possible. La base ne garde que ce nom.</li>
+<li><code>uploads/</code> est fermé par <code>.htaccess</code> (Apache) : les photos passent par <code>voir</code>, qui vérifie les droits et envoie <code>Content-Type</code> exact, <code>X-Content-Type-Options: nosniff</code> et une CSP qui interdit tout script. Le serveur intégré <code>php -S</code> ignore <code>.htaccess</code>, mais les noms aléatoires restent introuvables.</li>
+<li>Supprimer une photo efface la ligne puis le fichier ; supprimer un signalement efface aussi les fichiers de ses photos.</li>
+<li>Prérequis : l'extension PHP <code>fileinfo</code> (active par défaut dans XAMPP) et <code>upload_max_filesize</code> d'au moins 5M dans <code>php.ini</code> (sinon les photos plus lourdes que la limite PHP sont refusées avec « Fichier trop lourd »).</li>
+</ul>
+<h2><a class="anchor" id="autotoc_md9"></a>
+Votes</h2>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">Action   </th><th class="markdownTableHeadNone">URL   </th><th class="markdownTableHeadNone">Qui    </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Voter   </td><td class="markdownTableBodyNone"><code><a class="el" href="index_8php.html" title="Point d&#39;entrée unique : index.php?controleur=xxx&amp;methode=yyy.">index.php</a>?controleur=vote&amp;methode=voter&amp;id=N</code> (POST <code>valeur</code> = 1 ou -1, + CSRF), boutons sur le détail   </td><td class="markdownTableBodyNone">un citoyen, sur un signalement qu'il voit et dont il n'est pas l'auteur   </td></tr>
+</table>
+<ul>
+<li>Relation N-N entre citoyens et signalements, portée par la table <code>vote</code>. Un seul vote par citoyen et par signalement, garanti par la clé <code>UNIQUE (utilisateur_id, signalement_id)</code> : <code><a class="el" href="classVoteDao.html#ab7f9c860441bfca4a93714bf87adcfe5" title="Enregistre le vote, ou remplace la valeur du vote existant (clé UNIQUE utilisateur + signalement).">VoteDao::enregistrer()</a></code> fait un <code>INSERT … ON DUPLICATE KEY UPDATE</code>.</li>
+<li>Voter « Contre » après « Pour » change le vote ; recliquer sur son vote le retire. Le bouton du vote en cours est plein et porte <code>aria-pressed="true"</code>.</li>
+<li>Le score (<code>nb_votes</code>) est recalculé par les triggers <code>trg_vote_ai</code>, <code>trg_vote_ad</code> et <code>trg_vote_au</code> de <code>sql/schema.sql</code>, jamais par le PHP.</li>
+<li>Agents et direction n'ont pas de boutons et reçoivent 403. Un signalement invisible renvoie 404, comme son détail. Une valeur autre que 1 ou -1 est refusée par <code><a class="el" href="classValidator.html" title="Validation côté serveur des données d&#39;un formulaire à partir d&#39;un tableau de règles.">Validator</a></code> (400).</li>
+<li>Priorité : la liste est triée par score décroissant, puis du plus récent au plus ancien (SQL et ordre initial de DataTables).</li>
+</ul>
+<h2><a class="anchor" id="autotoc_md10"></a>
+Équipes</h2>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">Action   </th><th class="markdownTableHeadNone">URL (<code><a class="el" href="index_8php.html" title="Point d&#39;entrée unique : index.php?controleur=xxx&amp;methode=yyy.">index.php</a>?controleur=equipe&amp;methode=…</code>)   </th><th class="markdownTableHeadNone">Qui    </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Lister (DataTables)   </td><td class="markdownTableBodyNone"><code>lister</code>, lien « Équipes » du menu   </td><td class="markdownTableBodyNone">direction    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">Voir le détail   </td><td class="markdownTableBodyNone"><code>afficher&amp;id=N</code>, lien sur le nom dans la liste   </td><td class="markdownTableBodyNone">direction    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Créer   </td><td class="markdownTableBodyNone"><code>creer</code>   </td><td class="markdownTableBodyNone">direction    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">Modifier   </td><td class="markdownTableBodyNone"><code>modifier&amp;id=N</code>   </td><td class="markdownTableBodyNone">direction    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Supprimer   </td><td class="markdownTableBodyNone"><code>supprimer&amp;id=N</code> (POST + CSRF)   </td><td class="markdownTableBodyNone">direction, si aucune mission n'est attribuée à l'équipe (sinon 400)   </td></tr>
+</table>
+<ul>
+<li>Relation N-N : les compétences d'une équipe (table <code>competence</code>) sont choisies dans une liste à choix multiple (<code>select multiple required</code>, <code>name="categories[]"</code>). Au moins une est obligatoire.</li>
+<li>Relation 1-N : les agents de l'équipe (table <code>agent</code>) sont des cases à cocher parmi les utilisateurs de rôle agent. Un agent n'a qu'une équipe : le cocher le retire de son équipe actuelle (affichée à côté de son nom), le décocher le laisse sans équipe.</li>
+<li>Validation serveur : <code><a class="el" href="classValidator.html" title="Validation côté serveur des données d&#39;un formulaire à partir d&#39;un tableau de règles.">Validator</a></code> pour le nom (3 à 100 caractères, unique) et le service (2 à 100) ; chaque id envoyé doit être une catégorie existante ou un utilisateur de rôle agent, sinon le formulaire est refusé (protection contre un formulaire trafiqué).</li>
+<li><code><a class="el" href="classEquipeDao.html" title="Accès aux tables equipe, competence (catégories de l&#39;équipe) et agent (membres de l&#39;équipe).">EquipeDao</a></code> écrit l'équipe, ses compétences et ses agents dans une transaction (<code>beginTransaction</code>, <code>commit</code>, <code>rollBack</code>) : si une ligne échoue, rien n'est enregistré. La table de liaison est vidée puis réécrite.</li>
+<li>Supprimer une équipe retire ses agents (qui restent inscrits) et ses compétences, dans une transaction ; une équipe qui a des missions est gardée.</li>
+</ul>
+<h2><a class="anchor" id="autotoc_md11"></a>
+Missions</h2>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">Action   </th><th class="markdownTableHeadNone">URL (<code><a class="el" href="index_8php.html" title="Point d&#39;entrée unique : index.php?controleur=xxx&amp;methode=yyy.">index.php</a>?controleur=mission&amp;methode=…</code>)   </th><th class="markdownTableHeadNone">Qui    </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Lister (DataTables)   </td><td class="markdownTableBodyNone"><code>lister</code>, lien « Missions » du menu   </td><td class="markdownTableBodyNone">direction    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">Attribuer   </td><td class="markdownTableBodyNone"><code>creer&amp;id=N</code> (N = signalement), bouton « Attribuer à une équipe » sur le détail   </td><td class="markdownTableBodyNone">direction, si le signalement est approuvé et non traité (sinon 400)    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Réattribuer   </td><td class="markdownTableBodyNone"><code>modifier&amp;id=N</code> (N = mission)   </td><td class="markdownTableBodyNone">direction, si la mission n'est pas clôturée (sinon 400)    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">Annuler   </td><td class="markdownTableBodyNone"><code>supprimer&amp;id=N</code> (POST + CSRF)   </td><td class="markdownTableBodyNone">direction, si la mission n'est pas clôturée (sinon 400)    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Mes missions (DataTables)   </td><td class="markdownTableBodyNone"><code>mesMissions</code>, lien « Mes missions » du menu   </td><td class="markdownTableBodyNone">agent : les missions de son équipe    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">Changer le statut   </td><td class="markdownTableBodyNone"><code>changerStatut&amp;id=N</code> (POST + CSRF, champ <code>statut</code>)   </td><td class="markdownTableBodyNone">agent de l'équipe de la mission (sinon 403), vers le statut suivant seulement (sinon 400)   </td></tr>
+</table>
+<ul>
+<li>Relation 1-N : une mission est confiée à une équipe, choisie dans une liste déroulante (<code>select required</code>). Seules les équipes qui ont la compétence de la catégorie du signalement (<code><a class="el" href="classEquipeDao.html#a7abd603c96fa583fb25cb69d57f07bd6">EquipeDao::findByCompetence()</a></code>) sont proposées ; le serveur refuse toute autre équipe (formulaire trafiqué, ou compétence retirée entre-temps). S'il n'y en a aucune, la page renvoie vers la gestion des équipes.</li>
+<li>Statut : attribuer passe le signalement « en cours » (son auteur ne peut plus le modifier), annuler supprime la mission et le remet « non traité ». Les deux écritures se font dans une transaction. Réattribuer change l'équipe et remet la mission à « attribuée », datée du jour.</li>
+<li>Un signalement n'a qu'une mission active : l'insertion ne passe que si le signalement est encore « non traité » (&lsquo;UPDATE … WHERE statut = 'non_traite&rsquo;<code>dans la transaction), ce qui bloque un double envoi.</code></li>
+<li><code>Le détail d'un signalement montre l'équipe chargée de sa mission à tous ceux qui le voient ; les boutons sont réservés à la direction. Les missions clôturées restent dans la liste, sans actions.</code></li>
+<li><code>Suivi par les agents : la page « Mes missions » liste les missions de l'équipe de l'agent, celles à faire d'abord. Un bouton fait passer chaque mission à l'étape suivante, sans retour ni saut (</code><a class="el" href="classMission.html#a5c000db72185fefbe78ffa3d66b7d230" title="Seules transitions permises aux agents : statut actuel =&gt; statut suivant (pas de retour en arrière).">Mission::SUIVANT</a><code>) : attribuée → en cours (« Commencer ») → clôturée (« Clôturer », avec confirmation). Le serveur valide le statut envoyé avec</code><a class="el" href="classValidator.html" title="Validation côté serveur des données d&#39;un formulaire à partir d&#39;un tableau de règles.">Validator</a><code>puis vérifie que c'est bien le suivant (400 sinon), et qu'il vient d'un agent de l'équipe (403 sinon).</code></li>
+<li><code>Clôturer date la mission et passe le signalement « résolu », daté aussi, dans une transaction. Le changement ne passe que si la mission est encore au statut lu (</code>UPDATE … WHERE statut = :ancien`) : un double clic, ou une mission réattribuée ou annulée entre-temps, est refusé (400).</li>
+<li>Le citoyen suit son signalement : le détail montre l'équipe, le statut de la mission et sa date de clôture, et la liste marque ses signalements d'un badge « Le vôtre » à côté de leur statut.</li>
+</ul>
+<h2><a class="anchor" id="autotoc_md12"></a>
+Filtres de la liste</h2>
+<ul>
+<li>La page <code>lister</code> a un formulaire en GET (l'URL filtrée peut se partager) : catégorie (liste remplie par <code><a class="el" href="classCategorieDao.html" title="Accès à la table categorie.">CategorieDao</a></code>), statut, et période de création (« à partir du », « jusqu'au », jours inclus). Tous les filtres sont facultatifs et se combinent.</li>
+<li>Le serveur revalide chaque valeur avec <code><a class="el" href="classValidator.html" title="Validation côté serveur des données d&#39;un formulaire à partir d&#39;un tableau de règles.">Validator</a></code> (formats : id numérique, statut connu, date <code>AAAA-MM-JJ</code>), vérifie que la date existe et que la fin suit le début. Une valeur refusée affiche son message sous le champ et le filtre est ignoré ; les autres restent appliqués.</li>
+<li><code><a class="el" href="classSignalementDao.html#a19fa91c850d1ad5ccea4296b0781c116">SignalementDao::findAll()</a></code> ajoute les conditions avec des paramètres nommés (requête préparée), en plus des règles de visibilité : un visiteur ne voit toujours que les signalements approuvés.</li>
+<li>La carte affiche les points de la liste filtrée : mêmes filtres, mêmes droits.</li>
+</ul>
+<h2><a class="anchor" id="autotoc_md13"></a>
+Historique des statuts</h2>
+<ul>
+<li>Table <code>historique</code> : chaque changement de statut d'un signalement ou de sa mission, daté, avec son auteur (direction ou agent). <code><a class="el" href="classMissionDao.html" title="Accès à la table mission, avec l&#39;équipe et le signalement concernés.">MissionDao</a></code> écrit les lignes dans la même transaction que le changement : attribuer (mission « attribuée » et signalement « en cours »), réattribuer (mission « attribuée »), commencer, clôturer (mission « clôturée » et signalement « résolu »), annuler (signalement « non traité »). Un changement refusé n'écrit rien.</li>
+<li>Le détail d'un signalement affiche son historique, du plus ancien au plus récent, à tous ceux qui le voient ; le nom de l'auteur n'est montré qu'aux agents et à la direction.</li>
+<li>Base existante : la table est nouvelle, il faut recréer la base (voir « repartir d'une base propre » dans l'installation).</li>
+</ul>
+<h2><a class="anchor" id="autotoc_md14"></a>
+Ajouter une fonctionnalité</h2>
+<p>Pour une entité <code>xxx</code> :</p>
+<ol type="1">
+<li><code>classes/modeles/xxx.class.php</code> : la classe métier.</li>
+<li><code>classes/modeles/xxx.dao.php</code> : la classe <code>XxxDao</code> qui fait les requêtes avec <code><a class="el" href="classBd.html#a5a0b72991c81b2c541f37dc3c988227b">Bd::getInstance()</a>-&gt;getConnexion()</code>.</li>
+<li><code>classes/controllers/controller_xxx.class.php</code> : la classe <code>ControllerXxx extends <a class="el" href="classController.html" title="Classe mère de tous les contrôleurs.">Controller</a></code> et ses méthodes (<code>lister</code>, <code>afficher</code>…).</li>
+<li><code>templates/xxx/*.html.twig</code> : les vues (ex. <code>templates/xxx/lister.html.twig</code>, rendue avec &lsquo;'xxx/lister.html.twig&rsquo;<code>). 5.</code>composer dump-autoload` pour que les nouvelles classes soient trouvées.</li>
+</ol>
+<p>La page est alors accessible via <code><a class="el" href="index_8php.html" title="Point d&#39;entrée unique : index.php?controleur=xxx&amp;methode=yyy.">index.php</a>?controleur=xxx&amp;methode=lister</code>.</p>
+<h1><a class="anchor" id="autotoc_md15"></a>
+Installation avec XAMPP</h1>
+<p>Prérequis : <a href="https://www.apachefriends.org/">XAMPP</a> avec PHP 8.1 ou plus (Apache et MySQL/MariaDB), <a href="https://getcomposer.org/">Composer</a> et Git.</p>
+<ol type="1">
+<li><b>Récupérer le projet</b> dans le dossier <code>htdocs</code> de XAMPP (par défaut <code>C:\xampp\htdocs</code>) : <div class="fragment"><div class="line">cd C:\xampp\htdocs</div>
+<div class="line">git clone https://github.com/Tot0o2/UrbainPact-Solo.git</div>
+<div class="line">cd UrbainPact-Solo</div>
+</div><!-- fragment --></li>
+<li><b>Installer les dépendances</b> (Twig) : <code>composer install</code>. Le dossier <code>vendor/</code> est créé ; il n'est pas versionné.</li>
+<li><b>Démarrer Apache et MySQL</b> depuis le panneau de contrôle XAMPP (boutons <em>Start</em>).</li>
+<li><b>Créer la base dans phpMyAdmin</b> : ouvrir <a href="http://localhost/phpmyadmin">http://localhost/phpmyadmin</a>, onglet <em>Bases de données</em>, nom <code>urbainpact</code>, interclassement <code>utf8mb4_unicode_ci</code>, puis <em>Créer</em>.</li>
+<li><b>Importer les tables</b> : sélectionner la base <code>urbainpact</code> dans la colonne de gauche, onglet <em>Importer</em>, choisir <code>sql/schema.sql</code>, puis <em>Importer</em> (bouton en bas de page).</li>
+<li><b>Importer les données de test</b> (facultatif mais nécessaire pour les comptes et les tests) : même onglet <em>Importer</em>, avec <code>sql/donnees_test.sql</code>.</li>
+<li><b>Configurer l'accès à la base</b> : copier <code>config/config.example.json</code> en <code>config/config.json</code> et l'adapter (voir ci-dessous). Avec XAMPP installé par défaut, le modèle convient tel quel.</li>
+<li><b>Ouvrir le site</b> : <a href="http://localhost/UrbainPact-Solo/">http://localhost/UrbainPact-Solo/</a></li>
+</ol>
+<p>Pour repartir d'une base propre (par exemple avant de lancer les tests) : dans phpMyAdmin, base <code>urbainpact</code>, onglet <em>Opérations</em>, <em>Supprimer la base de données</em>, puis refaire les étapes 4 à 6.</p>
+<p>Sans XAMPP, en ligne de commande :</p>
+<div class="fragment"><div class="line">composer install</div>
+<div class="line">cp config/config.example.json config/config.json</div>
+<div class="line">mysql -u root -p -e &quot;CREATE DATABASE urbainpact CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci&quot;</div>
+<div class="line">mysql -u root -p urbainpact &lt; sql/schema.sql</div>
+<div class="line">mysql -u root -p urbainpact &lt; sql/donnees_test.sql</div>
+<div class="line">php -S localhost:8000          # puis ouvrir http://localhost:8000</div>
+</div><!-- fragment --><h2><a class="anchor" id="autotoc_md16"></a>
+Fichier config/config.json</h2>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">Clé   </th><th class="markdownTableHeadNone">Rôle   </th><th class="markdownTableHeadNone">Valeur XAMPP par défaut    </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>bd.hote</code>   </td><td class="markdownTableBodyNone">serveur MySQL   </td><td class="markdownTableBodyNone"><code>localhost</code>    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code>bd.port</code>   </td><td class="markdownTableBodyNone">port MySQL   </td><td class="markdownTableBodyNone"><code>3306</code>    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>bd.nom</code>   </td><td class="markdownTableBodyNone">nom de la base   </td><td class="markdownTableBodyNone"><code>urbainpact</code>    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code>bd.utilisateur</code>   </td><td class="markdownTableBodyNone">compte MySQL   </td><td class="markdownTableBodyNone"><code>root</code>    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>bd.mot_de_passe</code>   </td><td class="markdownTableBodyNone">mot de passe MySQL   </td><td class="markdownTableBodyNone">vide    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code>app.nom</code>   </td><td class="markdownTableBodyNone">nom affiché dans le site   </td><td class="markdownTableBodyNone"><code>UrbainPact</code>    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>app.debug</code>   </td><td class="markdownTableBodyNone">mode debug de Twig ; <code>false</code> en production   </td><td class="markdownTableBodyNone"><code>true</code>   </td></tr>
+</table>
+<p><code>config/config.json</code> contient les accès à la base : il est exclu du dépôt par <code>.gitignore</code>, seul le modèle <code>config.example.json</code> est versionné.</p>
+<h1><a class="anchor" id="autotoc_md17"></a>
+Comptes de test</h1>
+<p>Créés par <code>sql/donnees_test.sql</code>, tous avec le mot de passe <code>motdepasse</code> :</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">Email   </th><th class="markdownTableHeadNone">Rôle    </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>direction@urbainpact.fr</code>   </td><td class="markdownTableBodyNone">direction    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code>agent.voirie@urbainpact.fr</code>   </td><td class="markdownTableBodyNone">agent (Équipe Voirie Nord)    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>agent.lumiere@urbainpact.fr</code>   </td><td class="markdownTableBodyNone">agent (Équipe Lumière)    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code>lea.martin@exemple.fr</code>   </td><td class="markdownTableBodyNone">citoyen    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>hugo.garcia@exemple.fr</code>   </td><td class="markdownTableBodyNone">citoyen    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code>ines.bernard@exemple.fr</code>   </td><td class="markdownTableBodyNone">citoyen   </td></tr>
+</table>
+<p>Un visiteur peut aussi créer son propre compte citoyen avec le lien « Inscription ».</p>
+<h1><a class="anchor" id="autotoc_md18"></a>
+Tests</h1>
+<p>Les tests sont des scripts PHP à assertions, lancés depuis la racine du projet ; chacun affiche <code>OK</code> s'il réussit, sinon il s'arrête sur l'assertion qui échoue. Ils travaillent sur la base de test : la recréer avant de les lancer (voir « repartir d'une base propre » dans l'installation).</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">Script   </th><th class="markdownTableHeadNone">Ce qu'il vérifie   </th><th class="markdownTableHeadNone">Besoin    </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>tests/test_validator.php</code>   </td><td class="markdownTableBodyNone">la classe <code><a class="el" href="classValidator.html" title="Validation côté serveur des données d&#39;un formulaire à partir d&#39;un tableau de règles.">Validator</a></code>   </td><td class="markdownTableBodyNone">rien (ni base ni site)    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code>tests/test_dao.php</code>   </td><td class="markdownTableBodyNone">les DAO   </td><td class="markdownTableBodyNone">la base    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>tests/test_connexion.php</code>   </td><td class="markdownTableBodyNone">connexion, rôles, inscription   </td><td class="markdownTableBodyNone">le site lancé    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code>tests/test_signalement.php</code>   </td><td class="markdownTableBodyNone">CRUD des signalements et droits   </td><td class="markdownTableBodyNone">le site lancé    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>tests/test_photo.php</code>   </td><td class="markdownTableBodyNone">envoi des photos, contrôles, droits   </td><td class="markdownTableBodyNone">le site lancé avec des envois de 6 Mo permis (voir ci-dessous)    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code>tests/test_vote.php</code>   </td><td class="markdownTableBodyNone">vote, score, tri par priorité, droits   </td><td class="markdownTableBodyNone">le site lancé    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>tests/test_equipe.php</code>   </td><td class="markdownTableBodyNone">CRUD des équipes, compétences, agents, droits   </td><td class="markdownTableBodyNone">le site lancé    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code>tests/test_mission.php</code>   </td><td class="markdownTableBodyNone">attribution, réattribution, annulation, droits   </td><td class="markdownTableBodyNone">le site lancé    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>tests/test_suivi.php</code>   </td><td class="markdownTableBodyNone">suivi des missions par les agents   </td><td class="markdownTableBodyNone">le site lancé    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code>tests/test_filtres_historique.php</code>   </td><td class="markdownTableBodyNone">filtres de la liste, historique des statuts   </td><td class="markdownTableBodyNone">le site lancé   </td></tr>
+</table>
+<p>Commande : <code>php -d zend.assertions=1 tests/test_xxx.php [URL du site]</code>. Les tests HTTP visent <code><a href="http://localhost:8000">http://localhost:8000</a></code> par défaut (site lancé avec <code>php -S localhost:8000</code>) ; avec XAMPP, donner l'URL du site, par exemple :</p>
+<div class="fragment"><div class="line">php -d zend.assertions=1 tests/test_connexion.php http://localhost/UrbainPact-Solo</div>
+</div><!-- fragment --><p>Pour <code>test_photo.php</code> avec le serveur intégré : <code>php -d upload_max_filesize=6M -d post_max_size=8M -S localhost:8000</code> (avec XAMPP, régler ces deux valeurs dans <code>php.ini</code>).</p>
+<h1><a class="anchor" id="autotoc_md19"></a>
+Documentation Doxygen</h1>
+<p>Chaque fichier, classe, attribut et méthode est commenté au format Doxygen (<code>/** … */</code>, <code>@param</code>, <code>@return</code>, <code>@throws</code>). La documentation HTML générée est <b>versionnée dans <code>docs/html/</code></b> pour être consultable directement depuis le dépôt cloné : ouvrir <code>docs/html/index.html</code> dans un navigateur. Elle reprend ce README en page d'accueil, puis la liste des classes, des fichiers et leurs diagrammes d'héritage.</p>
+<p>Pour la régénérer après une modification du code (installer <a href="https://www.doxygen.nl/download.html">Doxygen</a>) :</p>
+<div class="fragment"><div class="line">doxygen Doxyfile   # depuis la racine du projet, remplace docs/html/</div>
+</div><!-- fragment --><p>Doxygen signale tout élément non commenté (<code>WARN_IF_UNDOCUMENTED</code>) : la génération ne doit afficher aucun avertissement, à part celui sur la traduction française de Doxygen. Le diagramme de classes Mermaid de ce README s'affiche sur GitHub ; dans la doc Doxygen, il apparaît sous forme de texte, et les diagrammes d'héritage de Doxygen le complètent.</p>
+<h1><a class="anchor" id="autotoc_md20"></a>
+Déploiement sur Lakartxela</h1>
+<p>Le serveur Lakartxela de l'IUT fait tourner Apache, PHP et MySQL, avec phpMyAdmin. Adresses et identifiants sont ceux fournis par l'IUT.</p>
+<ol type="1">
+<li><b>Préparer les fichiers en local</b> : <code>composer install</code> pour avoir un dossier <code>vendor/</code> complet (Composer n'est pas forcément disponible sur le serveur).</li>
+<li><b>Créer la base</b> dans le phpMyAdmin de Lakartxela (ou utiliser la base attribuée), puis importer <code>sql/schema.sql</code> et <code>sql/donnees_test.sql</code> comme à l'étape 5 et 6 de l'installation.</li>
+<li><b>Écrire <code>config/config.json</code></b> avec les accès MySQL de Lakartxela, et <code>"debug": false</code>.</li>
+<li><b>Envoyer les fichiers</b> dans le dossier web de son compte (par SFTP, par exemple avec FileZilla ou WinSCP) : tout le projet, <code>vendor/</code> et <code>config/config.json</code> compris. Inutile d'envoyer <code>.git/</code>, <code>tests/</code> et <code>docs/</code>.</li>
+<li><b>Vérifier les droits</b> : le dossier <code>uploads/</code> doit être accessible en écriture par Apache (photos envoyées). Les fichiers <code>uploads/.htaccess</code> et <code>config/.htaccess</code> doivent être présents : ils interdisent l'accès direct aux photos et à <code>config/config.json</code> (qui contient le mot de passe MySQL). Vérifier que <a href="http://…/config/config.json">http://…/config/config.json</a> renvoie bien une erreur 403.</li>
+<li><b>Tester</b> l'adresse du site sur Lakartxela, se connecter avec un compte de test et parcourir chaque rôle. </li>
+</ol>
+</div></div><!-- PageDoc -->
+</div><!-- contents -->
+<!-- start footer part -->
+<hr class="footer"/><address class="footer"><small>
+Généré par&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.9.8
+</small></address>
+</body>
+</html>

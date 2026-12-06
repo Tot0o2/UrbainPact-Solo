@@ -3,6 +3,7 @@
  * @file controller_equipe.class.php
  * @brief CRUD des équipes municipales, réservé à la direction : nom, service, compétences (N-N) et agents (1-N).
  */
+/** CRUD des équipes municipales, réservé à la direction : nom, service, compétences (N-N) et agents (1-N). */
 class ControllerEquipe extends Controller
 {
     /** Règles de validation côté serveur des champs texte (voir Validator). */
@@ -91,6 +92,7 @@ class ControllerEquipe extends Controller
 
     /**
      * Copie les champs envoyés dans $e et les valide.
+     * @param Equipe $e équipe créée ou modifiée
      * @param Categorie[] $categories catégories existantes
      * @param Utilisateur[] $agents utilisateurs de rôle agent
      * @return array erreurs par champ (vide si tout est valide)
@@ -122,6 +124,7 @@ class ControllerEquipe extends Controller
 
     /**
      * Lit une liste d'ids envoyée par le formulaire (name="xxx[]") et la remplace par les objets correspondants.
+     * @param string $champ nom du champ du formulaire (sans [])
      * @param array $permis objets autorisés (ayant getId())
      * @return array|null les objets choisis, ou null si un id envoyé n'est pas dans $permis (formulaire trafiqué)
      */

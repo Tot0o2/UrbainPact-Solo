@@ -3,13 +3,22 @@
  * @file controller.class.php
  * @brief Classe mère de tous les contrôleurs.
  */
+/** Classe mère de tous les contrôleurs. */
 class Controller
 {
+    /** Chargeur des templates Twig (dossier templates/). */
     protected \Twig\Loader\FilesystemLoader $loader;
+    /** Environnement Twig qui rend les vues. */
     protected \Twig\Environment $twig;
+    /** Copie de $_GET (paramètres de l'URL). */
     protected array $get;
+    /** Copie de $_POST (champs du formulaire envoyé). */
     protected array $post;
 
+    /**
+     * @param \Twig\Loader\FilesystemLoader $loader chargeur des templates, créé dans include.php
+     * @param \Twig\Environment $twig environnement Twig, créé dans include.php
+     */
     public function __construct(\Twig\Loader\FilesystemLoader $loader, \Twig\Environment $twig)
     {
         $this->loader = $loader;
@@ -33,7 +42,10 @@ class Controller
         return $this->$methode();
     }
 
-    /** Redirige le navigateur vers $url et arrête le script. */
+    /**
+     * Redirige le navigateur et arrête le script.
+     * @param string $url adresse de destination
+     */
     protected function rediriger(string $url): never
     {
         header("Location: $url");
@@ -43,7 +55,7 @@ class Controller
     /**
      * Réserve la page aux utilisateurs connectés, et à certains rôles si on les précise.
      * Un visiteur est envoyé vers la connexion.
-     * @param string ...$roles rôles autorisés (citoyen, agent, direction) ; aucun = tout utilisateur connecté
+     * @param $roles rôles autorisés (citoyen, agent, direction) ; aucun = tout utilisateur connecté
      * @return array l'utilisateur connecté (id, prenom, nom, role)
      * @throws Exception code 403 si le rôle n'est pas autorisé
      */

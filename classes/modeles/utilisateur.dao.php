@@ -3,9 +3,12 @@
  * @file utilisateur.dao.php
  * @brief Accès à la table utilisateur.
  */
+/** Accès à la table utilisateur. */
 class UtilisateurDao
 {
+    /** Colonnes lues pour construire un Utilisateur. */
     private const COLONNES = 'id, nom, prenom, email, mot_de_passe, ville, role';
+    /** Connexion à la base. */
     private PDO $pdo;
 
     /** @param PDO|null $pdo connexion, par défaut celle du Singleton Bd */

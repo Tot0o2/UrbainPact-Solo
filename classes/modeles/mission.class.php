@@ -3,6 +3,7 @@
  * @file mission.class.php
  * @brief Mission : un signalement confié par la direction à une équipe compétente.
  */
+/** Mission : un signalement confié par la direction à une équipe compétente. */
 class Mission
 {
     /** Statuts possibles et leur libellé affiché. */
@@ -11,8 +12,13 @@ class Mission
     public const SUIVANT = ['attribuee' => 'en_cours', 'en_cours' => 'cloturee'];
 
     /**
+     * @param int|null $id identifiant, null tant que la mission n'est pas enregistrée
+     * @param int|null $signalementId signalement confié
      * @param Equipe|null $equipe équipe chargée de la mission (id et nom seulement)
      * @param int|null $utilisateurId membre de la direction qui a attribué la mission
+     * @param string $statut clé de STATUTS
+     * @param string $dateAttribution date et heure de l'attribution
+     * @param string|null $dateCloture date et heure de la clôture, null tant qu'elle n'est pas clôturée
      * @param string $titreSignalement titre du signalement, lu avec la mission pour l'affichage
      * @param string $categorie libellé de la catégorie du signalement, lu pour l'affichage
      */
@@ -28,6 +34,9 @@ class Mission
         private string $categorie = '',
     ) {}
 
+    /** @name Accesseurs */
+    /** @{ */
+    /** Lit ou modifie l'attribut du même nom. */
     public function getId(): ?int { return $this->id; }
     public function setId(int $id): void { $this->id = $id; }
     public function getSignalementId(): ?int { return $this->signalementId; }
@@ -41,6 +50,7 @@ class Mission
     public function getDateCloture(): ?string { return $this->dateCloture; }
     public function getTitreSignalement(): string { return $this->titreSignalement; }
     public function getCategorie(): string { return $this->categorie; }
+    /** @} */
 
     /** @return bool true tant que la mission n'est pas clôturée : la direction peut la réattribuer ou l'annuler */
     public function estActive(): bool

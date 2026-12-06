@@ -4,9 +4,10 @@
  * @brief Validation côté serveur des données d'un formulaire à partir d'un tableau de règles
  * (technique « classe de validation » de l'atelier Formulaires).
  */
+/** Validation côté serveur des données d'un formulaire à partir d'un tableau de règles. */
 class Validator
 {
-    /** @var array erreurs du dernier appel à valider(), une par champ */
+    /** Erreurs du dernier appel à valider(), une par champ */
     private array $messagesErreurs = [];
 
     /**
@@ -68,6 +69,7 @@ class Validator
 
     /**
      * @param array $f un fichier de $_FILES (name, tmp_name, size, error)
+     * @param array $regles règles du champ (obligatoire, taille_max, types_mime)
      * @return string|null le premier message d'erreur, ou null si le fichier est valide (ou absent et facultatif)
      */
     private function validerFichier(array $f, array $regles): ?string
