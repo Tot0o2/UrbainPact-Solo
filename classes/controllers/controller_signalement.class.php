@@ -18,13 +18,15 @@ class ControllerSignalement extends Controller
         echo $this->twig->render('signalement/lister.html.twig', ['signalements' => $signalements]);
     }
 
-    /** Détail d'un signalement. */
+    /** Détail d'un signalement, avec le vote de l'utilisateur connecté s'il en a un. */
     public function afficher(): void
     {
         $s = $this->chargerVisible();
+        $u = $_SESSION['utilisateur'] ?? null;
         echo $this->twig->render('signalement/afficher.html.twig', [
-            's' => $s, 'modifiable' => $s->estModifiablePar($_SESSION['utilisateur'] ?? null),
+            's' => $s, 'modifiable' => $s->estModifiablePar($u),
             'photos' => (new PhotoDao())->findBySignalement($s->getId()),
+            'monVote' => $u ? (new VoteDao())->find($u['id'], $s->getId())?->getValeur() : null,
         ]);
     }
 

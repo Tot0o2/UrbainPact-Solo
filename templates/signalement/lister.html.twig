@@ -18,8 +18,8 @@
          data-points="{{ signalements|map(s => {id: s.id, titre: s.titre, categorie: s.categorie.libelle, lat: s.latitude, lon: s.longitude})|json_encode }}"></div>
     {% set statuts = constant('Signalement::STATUTS') %}
     <div class="table-responsive">
-        <table class="table table-striped align-middle datatable" data-order='[[4, "desc"]]'>
-            <thead><tr><th>Titre</th><th>Catégorie</th><th>Statut</th><th>Votes</th><th>Date</th></tr></thead>
+        <table class="table table-striped align-middle datatable" data-order='[[3, "desc"], [4, "desc"]]'>
+            <thead><tr><th>Titre</th><th>Catégorie</th><th>Statut</th><th>Score</th><th>Date</th></tr></thead>
             <tbody>
             {% for s in signalements %}
                 <tr>
