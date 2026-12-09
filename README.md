@@ -1,8 +1,51 @@
 # UrbainPact
 
-Application web de signalement citoyen : les habitants signalent des problèmes urbains géolocalisés et votent pour eux, la direction attribue des missions aux équipes municipales, et les agents suivent leur résolution.
+Application web de signalement citoyen pour la ville de Bayonne. Les habitants signalent un problème de l'espace public (nid-de-poule, lampadaire en panne, dépôt sauvage) avec sa position et des photos. Ils votent pour faire remonter les plus urgents, la direction confie chaque signalement à une équipe municipale compétente, et les agents suivent la mission jusqu'à sa résolution.
 
 Projet SAÉ 3.01, BUT Informatique, IUT de Bayonne.
+
+## Comment ce projet a été réalisé
+
+La SAÉ était un projet de groupe. J'ai voulu maîtriser l'application de bout en bout, alors j'en ai fait cette version complète, seul, **avec l'aide de l'IA (Claude) comme binôme de programmation**.
+
+- **Mon rôle :** j'ai défini les fonctionnalités et leur ordre, choisi l'architecture (MVC sans framework, DAO, Twig) et le modèle de données, relu et testé chaque étape, et accepté, corrigé ou refusé les propositions de l'IA. Chaque étape a fait l'objet d'une pull request.
+- **Le rôle de l'IA :** écrire le code plus vite, proposer des solutions, expliquer les erreurs et faire un audit de sécurité.
+- **Ce que j'en retiens :** relire et comprendre du code que je n'ai pas tapé avant de le garder, comme dans une relecture de code en équipe.
+
+**Stack :** PHP 8 objet sans framework · MySQL (PDO, requêtes préparées, triggers, transactions) · Twig 3 · Bootstrap 5 · DataTables · Leaflet / OpenStreetMap · tests par assertions · documentation Doxygen
+
+## Aperçu
+
+### Visiteur : l'accueil
+Les chiffres du moment et le fonctionnement en 3 étapes : signaler, voter, suivre.
+
+![Page d'accueil](docs/captures/accueil.png)
+
+### Tout le monde : la liste et la carte des signalements
+Filtres par catégorie, statut et période, carte avec un marqueur par signalement, et tableau trié par score (votes) puis par date.
+
+![Liste et carte des signalements](docs/captures/liste-carte.png)
+
+### Citoyen : le détail d'un signalement
+Le statut, l'équipe chargée de la mission, l'historique daté de chaque changement et les photos. Un citoyen peut voter pour ou contre les signalements des autres.
+
+![Détail d'un signalement](docs/captures/detail-signalement.png)
+
+### Direction : attribuer à une équipe compétente
+Seules les équipes qui ont la compétence de la catégorie sont proposées. Le serveur refuse toute autre équipe.
+
+| Attribution d'une mission | Gestion des équipes |
+|---|---|
+| ![Attribuer un signalement](docs/captures/attribution-mission.png) | ![Liste des équipes](docs/captures/equipes.png) |
+
+### Agent : « Mes missions »
+L'agent fait avancer les missions de son équipe : attribuée → en cours → clôturée. La clôture passe le signalement à « résolu ».
+
+![Mes missions](docs/captures/mes-missions-agent.png)
+
+
+
+
 
 ## Fonctionnalités par rôle
 
